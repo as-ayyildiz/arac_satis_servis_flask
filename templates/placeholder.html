@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} | Araç Satış ve Servis{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><p class="eyebrow">YÖNETİM MODÜLÜ</p><h1>{{ page_title }}</h1><p class="text-muted mb-0">{{ page_description }}</p></div>
+</div>
+<div class="panel-card empty-module">
+    <div class="empty-icon">⌘</div>
+    <h2>Bu modülün arayüzü hazırlanacak</h2>
+    <p>Bu sayfa proje iskeletinde menü ve yönlendirme yapısını göstermek için oluşturuldu.</p>
+    <p class="text-muted small mb-0">Sonraki aşamada ilgili veritabanı tablolarına uygun listeleme ve kayıt formları eklenecek.</p>
+    <a class="btn btn-primary mt-3" href="{{ url_for('dashboard') }}">Yönetim Paneli'ne dön</a>
+</div>
+{% endblock %}

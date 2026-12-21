@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}İçe / Dışa Aktarma | Araç Satış ve Servis{% endblock %}
+{% block content %}
+{% set can_create = session.get('is_admin') or session.get('perms', {}).get('create') %}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">VERİ TRANSFERİ</p>
+        <h1>Veri İçe / Dışa Aktarma</h1>
+        <p class="text-muted mb-0">CSV, TXT veya Excel (.xlsx) dosyalarından SQL Server tablolarına gerçek kayıt aktarın veya dışa aktarın.</p>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-xl-6">
+        <div class="panel-card h-100">
+            <div class="panel-heading"><div><h2>Dosyadan Veri İçe Aktar (Import)</h2><p>İlk satır başlık olarak atlanır, sonraki satırlar SQL Server'a yazılır</p></div></div>
+            {% if can_create %}
+            <form method="post" action="{{ url_for('admin_ops.import_data') }}" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Hedef Tablo</label>
+                    <select class="form-select form-select-sm" name="target_table" required>
+                        <option value="musteri">Müşteriler (Sütunlar: TC;Ad;Soyad;Adres;Telefon)</option>
+                        <option value="yedek_parca">Yedek Parçalar (Sütunlar: ParcaKodu;ParcaAdi;StokAdedi;BirimFiyat)</option>
+                        <option value="arac_model">Araç Modelleri (Sütunlar: Marka;Model;Yil;Motor;Vites;ListeFiyati)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Dosya Seçin (.csv, .txt, .xlsx)</label>
+                    <input class="form-control form-control-sm" type="file" name="datafile" accept=".csv,.txt,.xlsx" required>
+                </div>
+                <button class="btn btn-primary btn-sm" type="submit">SQL Server'a Aktar</button>
+            </form>
+            <div class="alert alert-light border mt-3 mb-0 small">
+                <strong>Örnek CSV / TXT içeriği (Müşteri):</strong><br>
+                <code>TC;Ad;Soyad;Adres;Telefon</code><br>
+                <code>30000000001;Ayşe;Kaya;Ankara;05320001122</code>
+            </div>
+            {% else %}
+            <p class="text-muted">İçe aktarma işlemi için ekleme yetkisi gereklidir.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-6">
+        <div class="panel-card h-100">
+            <div class="panel-heading"><div><h2>Veritabanı Tablolarını Dışa Aktar (Export)</h2><p>Güncel SQL Server kayıtlarını Excel veya CSV olarak indirin</p></div></div>
+            <div class="d-flex flex-column gap-2">
+                <div class="d-flex justify-content-between align-items-center border rounded p-2">
+                    <div><strong>Araç Envanteri</strong><small class="d-block text-muted">Arac + AracModel birleşik listesi</small></div>
+                    <div class="d-flex gap-1">
+                        <a class="btn btn-sm btn-success" href="{{ url_for('admin_ops.export_data', table_key='araclar', fmt='xlsx') }}">Excel</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_ops.export_data', table_key='araclar', fmt='csv') }}">CSV</a>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center border rounded p-2">
+                    <div><strong>Müşteri Listesi</strong><small class="d-block text-muted">Musteri + MusteriTelefon listesi</small></div>
+                    <div class="d-flex gap-1">
+                        <a class="btn btn-sm btn-success" href="{{ url_for('admin_ops.export_data', table_key='musteriler', fmt='xlsx') }}">Excel</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_ops.export_data', table_key='musteriler', fmt='csv') }}">CSV</a>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center border rounded p-2">
+                    <div><strong>Yedek Parça Stokları</strong><small class="d-block text-muted">YedekParca tablosu</small></div>
+                    <div class="d-flex gap-1">
+                        <a class="btn btn-sm btn-success" href="{{ url_for('admin_ops.export_data', table_key='yedek_parca', fmt='xlsx') }}">Excel</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_ops.export_data', table_key='yedek_parca', fmt='csv') }}">CSV</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

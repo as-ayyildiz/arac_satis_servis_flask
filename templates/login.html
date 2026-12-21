@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Giriş | Araç Satış ve Servis{% endblock %}
+{% block public_content %}
+<div class="login-page">
+    <div class="login-decoration"></div>
+    <div class="login-card">
+        <p class="eyebrow">SIFIR ARAÇ SATIŞ VE SERVİS TAKİP SİSTEMİ</p>
+        <h1>Hoş geldiniz</h1>
+        <p class="login-subtitle">Devam etmek için hesabınıza giriş yapın.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('login') }}">
+            <div class="mb-3">
+                <label for="username" class="form-label">Kullanıcı adı</label>
+                <input class="form-control form-control-lg" type="text" id="username" name="username"
+                       placeholder="Kullanıcı adınızı girin" autocomplete="username" required>
+            </div>
+            <div class="mb-4">
+                <label for="password" class="form-label">Şifre</label>
+                <input class="form-control form-control-lg" type="password" id="password" name="password"
+                       placeholder="Şifrenizi girin" autocomplete="current-password" required>
+            </div>
+            <button class="btn btn-primary btn-lg w-100" type="submit">Giriş yap <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="demo-note">
+            <strong>Test hesapları (SQL Server)</strong>
+            <span>Admin: admin / admin123 · Satış: satis1 / 123456</span>
+        </div>
+        <p class="login-foot">Kullanıcı doğrulaması SQL Server (KullaniciHesap) üzerinden güvenli parola hash'i ile yapılır.</p>
+    </div>
+</div>
+{% endblock %}

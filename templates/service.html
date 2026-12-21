@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Servis Yönetimi | Araç Satış ve Servis{% endblock %}
+{% block content %}
+{% set can_create = session.get('is_admin') or session.get('perms', {}).get('create') %}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">SATIŞ SONRASI HİZMETLER</p>
+        <h1>Servis Yönetimi</h1>
+        <p class="text-muted mb-0">Araç servis kabulü, bakım, parça kullanımı ve teslimat süreçlerini yönetin.</p>
+    </div>
+    {% if can_create %}
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addServiceModal">+ Yeni Servis Kabulü</button>
+    {% endif %}
+</div>
+
+<div class="panel-card">
+    <div class="panel-heading"><div><h2>Servis Kayıtları</h2><p>Toplam {{ services|length }} servis kaydı</p></div></div>
+    <div class="table-responsive">
+        <table class="table align-middle app-table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Araç / Plaka</th>
+                    <th>Müşteri</th>
+                    <th>Geliş Tarihi / KM</th>
+                    <th>Şikâyet</th>
+                    <th>Toplam Tutar</th>
+                    <th>Durum</th>
+                    <th class="text-end">Detay</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sv in services %}
+                {% set toplam = sv.hizmetToplam + sv.parcaToplam %}
+                <tr>
+                    <td><strong>#{{ sv.servisId }}</strong></td>
+                    <td><strong>{{ sv.marka }} {{ sv.model }}</strong><small>{{ sv.plaka or sv.saseno }}</small></td>
+                    <td>{{ sv.musteriAdSoyad }}</td>
+                    <td><strong>{{ sv.gelisTarihi.strftime('%d.%m.%Y') if sv.gelisTarihi else '-' }}</strong><small>{{ sv.girisKilometresi }} km</small></td>
+                    <td>{{ sv.sikayetNotu[:45] }}{{ '...' if sv.sikayetNotu|length > 45 else '' }}</td>
+                    <td><strong>{{ "{:,.2f}".format(toplam) }} ₺</strong><small>Ödenen: {{ "{:,.2f}".format(sv.odenenToplam) }} ₺</small></td>
+                    <td>
+                        {% if sv.teslimTarihi %}
+                        <span class="state-pill success">Teslim Edildi</span>
+                        {% else %}
+                        <span class="state-pill warning">Serviste</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('service.detail', servis_id=sv.servisId) }}">Yönet →</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center py-4 text-muted">Servis kaydı bulunamadı.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if can_create %}
+<div class="modal fade" id="addServiceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="{{ url_for('service.add_service') }}">
+            <div class="modal-header"><h5 class="modal-title">Yeni Servis Kabulü</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-12">
+                    <label class="form-label small">Araç</label>
+                    <select class="form-select form-select-sm" name="saseno" required>
+                        {% for v in vehicles %}
+                        <option value="{{ v.saseno }}">{{ v.marka }} {{ v.model }} - {{ v.plaka or v.saseno }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small">Müşteri</label>
+                    <select class="form-select form-select-sm" name="musteriTc" required>
+                        {% for c in customers %}
+                        <option value="{{ c.tc }}">{{ c.ad }} {{ c.soyad }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6"><label class="form-label small">Giriş Kilometresi</label><input class="form-control form-control-sm" type="number" name="girisKilometresi" value="0" required></div>
+                <div class="col-12"><label class="form-label small">Müşteri Şikâyeti / Talep</label><textarea class="form-control form-control-sm" name="sikayetNotu" rows="2" required></textarea></div>
+                <div class="col-12"><label class="form-label small">Hasar / Ekspertiz Notu</label><input class="form-control form-control-sm" name="hasarEkspertizNotu"></div>
+                <div class="col-12 form-check ms-2 mt-2">
+                    <input class="form-check-input" type="checkbox" value="1" id="garantiCheck" name="garantiKapsamindaMi">
+                    <label class="form-check-label small" for="garantiCheck">Garanti kapsamında</label>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal">İptal</button><button class="btn btn-primary btn-sm" type="submit">Kabul Oluştur</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

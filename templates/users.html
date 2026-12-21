@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Kullanıcı Yönetimi | Araç Satış ve Servis{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">GÜVENLİK VE YETKİLENDİRME</p>
+        <h1>Kullanıcı ve Rol Yönetimi</h1>
+        <p class="text-muted mb-0">Personel kullanıcı hesaplarını oluşturun, aktif/pasif yapın ve rol bazlı CRUD yetkilerini yönetin.</p>
+    </div>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal">+ Yeni Kullanıcı & Personel</button>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-xl-7">
+        <div class="panel-card h-100">
+            <div class="panel-heading"><div><h2>Kullanıcı Hesapları</h2><p>Parolalar veritabanında hashli olarak saklanır</p></div></div>
+            <div class="table-responsive">
+                <table class="table align-middle app-table mb-0">
+                    <thead><tr><th>Kullanıcı Adı</th><th>Ad Soyad / TC</th><th>Rol</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td><strong>{{ u.kullaniciadi }}</strong></td>
+                            <td><strong>{{ u.ad }} {{ u.soyad }}</strong><small>{{ u.tcno }}</small></td>
+                            <td>{{ u.gorev }}</td>
+                            <td>
+                                {% if u.aktifMi %}
+                                <span class="state-pill success">Aktif</span>
+                                {% else %}
+                                <span class="state-pill warning">Pasif</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if u.kullaniciId != session.get('user_id') %}
+                                <form class="d-inline" method="post" action="{{ url_for('admin_ops.toggle_user', kullanici_id=u.kullaniciId) }}">
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit">{{ 'Pasif Yap' if u.aktifMi else 'Aktif Yap' }}</button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted small">Mevcut oturum</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+        <div class="panel-card h-100">
+            <div class="panel-heading"><div><h2>Rol Yetkileri (GorevRol)</h2><p>Okuma, Ekleme, Güncelleme, Silme izinleri</p></div></div>
+            <table class="table align-middle app-table mb-0">
+                <thead><tr><th>Rol</th><th>O</th><th>E</th><th>G</th><th>S</th><th></th></tr></thead>
+                <tbody>
+                    {% for r in roles %}
+                    <tr>
+                        <form method="post" action="{{ url_for('admin_ops.update_role_perms', gorev_id=r.gorevId) }}">
+                            <td><strong>{{ r.gorev }}</strong></td>
+                            <td><input type="checkbox" name="okumaIzni" value="1" {{ 'checked' if r.okumaIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
+                            <td><input type="checkbox" name="eklemeIzni" value="1" {{ 'checked' if r.eklemeIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
+                            <td><input type="checkbox" name="guncellemeIzni" value="1" {{ 'checked' if r.guncellemeIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
+                            <td><input type="checkbox" name="silmeIzni" value="1" {{ 'checked' if r.silmeIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
+                            <td class="text-end">
+                                {% if r.gorev|lower != 'admin' %}
+                                <button class="btn btn-sm btn-outline-primary" type="submit">Kaydet</button>
+                                {% else %}
+                                <span class="small text-muted">Tam Yetki</span>
+                                {% endif %}
+                            </td>
+                        </form>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="{{ url_for('admin_ops.add_user') }}">
+            <div class="modal-header"><h5 class="modal-title">Yeni Personel ve Kullanıcı Hesabı</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-6"><label class="form-label small">TC Kimlik No (11 hane)</label><input class="form-control form-control-sm" name="tcno" minlength="11" maxlength="11" required></div>
+                <div class="col-6">
+                    <label class="form-label small">Rol (GorevRol)</label>
+                    <select class="form-select form-select-sm" name="gorevId" required>
+                        {% for r in roles %}<option value="{{ r.gorevId }}">{{ r.gorev }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-6"><label class="form-label small">Ad</label><input class="form-control form-control-sm" name="ad" required></div>
+                <div class="col-6"><label class="form-label small">Soyad</label><input class="form-control form-control-sm" name="soyad" required></div>
+                <div class="col-6"><label class="form-label small">Maaş (₺)</label><input class="form-control form-control-sm" type="number" name="maas" value="38000" required></div>
+                <div class="col-6"><label class="form-label small">Telefon</label><input class="form-control form-control-sm" name="telno" placeholder="05xx..."></div>
+                <div class="col-6"><label class="form-label small">Kullanıcı Adı</label><input class="form-control form-control-sm" name="kullaniciadi" required></div>
+                <div class="col-6"><label class="form-label small">Şifre</label><input class="form-control form-control-sm" type="password" name="sifre" required></div>
+                <div class="col-12"><label class="form-label small">Adres</label><input class="form-control form-control-sm" name="adres"></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal">İptal</button><button class="btn btn-primary btn-sm" type="submit">Kullanıcı Oluştur</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

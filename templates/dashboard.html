@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Yönetim Paneli | Araç Satış ve Servis{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">GENEL BAKIŞ</p>
+        <h1>Yönetim Paneli</h1>
+        <p class="text-muted mb-0">Bayi operasyonlarının güncel SQL Server verilerini buradan takip edin.</p>
+    </div>
+    <span class="date-chip" id="todayDate">Bugün</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-top"><span>Toplam araç</span><span class="stat-icon blue">▣</span></div>
+            <div class="stat-value">{{ stats.total_vehicles }}</div>
+            <div class="stat-caption">Stokta: {{ stats.stock_vehicles }} adet</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-top"><span>Toplam müşteri</span><span class="stat-icon green">♙</span></div>
+            <div class="stat-value">{{ stats.total_customers }}</div>
+            <div class="stat-caption">Kayıtlı müşteri</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-top"><span>Satış sayısı</span><span class="stat-icon orange">₺</span></div>
+            <div class="stat-value">{{ stats.total_sales }}</div>
+            <div class="stat-caption">Gerçekleşen satış</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-top"><span>Servis kaydı</span><span class="stat-icon purple">⚙</span></div>
+            <div class="stat-value">{{ stats.total_services }}</div>
+            <div class="stat-caption">Toplam servis işlemi</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-xl-7">
+        <div class="panel-card h-100">
+            <div class="panel-heading"><div><h2>Son işlemler</h2><p>SQL Server üzerindeki son satış ve servis kayıtları</p></div><span class="subtle-tag">Canlı veri</span></div>
+            <div class="table-responsive">
+                <table class="table align-middle app-table mb-0">
+                    <thead><tr><th>Tür</th><th>Açıklama</th><th>Tarih</th><th>Durum</th></tr></thead>
+                    <tbody>
+                        {% for item in recent_items %}
+                        <tr>
+                            <td>
+                                {% if item.tur == 'satis' %}
+                                <span class="table-symbol sales">₺</span>
+                                {% else %}
+                                <span class="table-symbol service">⚙</span>
+                                {% endif %}
+                            </td>
+                            <td><strong>{{ item.baslik }}</strong><small>{{ item.detay }}</small></td>
+                            <td>{{ item.tarih.strftime('%d.%m.%Y') if item.tarih else '-' }}</td>
+                            <td>
+                                {% if item.durum == 'Tamamlandı' %}
+                                <span class="state-pill success">Tamamlandı</span>
+                                {% else %}
+                                <span class="state-pill warning">{{ item.durum }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">Henüz işlem kaydı yok.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-xl-5">
+        <div class="panel-card h-100">
+            <div class="panel-heading"><div><h2>Hızlı erişim</h2><p>Sık kullanılan modüller</p></div></div>
+            <div class="quick-links">
+                <a href="{{ url_for('vehicles.index') }}"><span class="quick-icon blue">▣</span><span><strong>Araç yönetimi</strong><small>Araç ve model kayıtlarını yönet</small></span><b>→</b></a>
+                <a href="{{ url_for('sales.index') }}"><span class="quick-icon orange">₺</span><span><strong>Satış işlemleri</strong><small>Yeni sıfır araç satışı oluştur</small></span><b>→</b></a>
+                <a href="{{ url_for('service.index') }}"><span class="quick-icon purple">⚙</span><span><strong>Servis yönetimi</strong><small>Servis kayıtlarına git</small></span><b>→</b></a>
+                <a href="{{ url_for('reports.index') }}"><span class="quick-icon green">▥</span><span><strong>Raporlama</strong><small>5 SP raporu ve Excel dışa aktarma</small></span><b>→</b></a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

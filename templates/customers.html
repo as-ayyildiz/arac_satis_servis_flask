@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Müşteriler | Araç Satış ve Servis{% endblock %}
+{% block content %}
+{% set can_create = session.get('is_admin') or session.get('perms', {}).get('create') %}
+{% set can_update = session.get('is_admin') or session.get('perms', {}).get('update') %}
+{% set can_delete = session.get('is_admin') or session.get('perms', {}).get('delete') %}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">MÜŞTERİ İLİŞKİLERİ</p>
+        <h1>Müşteri Yönetimi</h1>
+        <p class="text-muted mb-0">Müşteri kayıtlarını ve telefon bilgilerini yönetin.</p>
+    </div>
+    {% if can_create %}
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addCustomerModal">+ Yeni Müşteri</button>
+    {% endif %}
+</div>
+
+<div class="panel-card mb-3">
+    <form class="row g-2 align-items-end" method="get" action="{{ url_for('customers.index') }}">
+        <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold">Müşteri Ara (TC, Ad veya Soyad)</label>
+            <input type="text" class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="TC veya ad soyad yazın...">
+        </div>
+        <div class="col-12 col-md-4 d-flex gap-2">
+            <button class="btn btn-primary btn-sm" type="submit">Ara</button>
+            <a class="btn btn-light btn-sm" href="{{ url_for('customers.index') }}">Sıfırla</a>
+        </div>
+    </form>
+</div>
+
+<div class="panel-card mb-4">
+    <div class="panel-heading"><div><h2>Müşteri Listesi</h2><p>Toplam {{ customers|length }} müşteri</p></div></div>
+    <div class="table-responsive">
+        <table class="table align-middle app-table mb-0">
+            <thead><tr><th>TC Kimlik No</th><th>Ad Soyad</th><th>Telefonlar</th><th>Adres</th><th class="text-end">İşlemler</th></tr></thead>
+            <tbody>
+                {% for c in customers %}
+                <tr>
+                    <td><strong>{{ c.tc }}</strong></td>
+                    <td><strong>{{ c.ad }} {{ c.soyad }}</strong></td>
+                    <td>{{ c.telefonlar or '-' }}</td>
+                    <td>{{ c.adres or '-' }}</td>
+                    <td class="text-end">
+                        {% if can_update %}
+                        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editCust{{ loop.index }}">Düzenle</button>
+                        {% endif %}
+                        {% if can_delete %}
+                        <form class="d-inline" method="post" action="{{ url_for('customers.delete_customer', tc=c.tc) }}" onsubmit="return confirm('{{ c.ad }} {{ c.soyad }} müşterisini silip arşivlemek istiyor musunuz?');">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Sil</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center py-4 text-muted">Müşteri kaydı bulunamadı.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if archived %}
+<div class="panel-card">
+    <div class="panel-heading"><div><h2>Silinen Müşteriler Arşivi</h2><p>INSTEAD OF DELETE trigger'ı ile arşivlenen müşteriler</p></div><span class="subtle-tag">Arşiv</span></div>
+    <div class="table-responsive">
+        <table class="table align-middle app-table mb-0">
+            <thead><tr><th>TC</th><th>Ad Soyad</th><th>Adres</th><th>Silen Kullanıcı</th><th>Silinme Tarihi</th></tr></thead>
+            <tbody>
+                {% for a in archived %}
+                <tr>
+                    <td><strong>{{ a.tc }}</strong></td>
+                    <td>{{ a.ad }} {{ a.soyad }}</td>
+                    <td>{{ a.adres or '-' }}</td>
+                    <td>{{ a.silenKullanici }}</td>
+                    <td>{{ a.silinmeTarihi.strftime('%d.%m.%Y %H:%M') if a.silinmeTarihi else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% for c in customers %}
+{% if can_update %}
+<div class="modal fade" id="editCust{{ loop.index }}" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="{{ url_for('customers.update_customer', tc=c.tc) }}">
+            <div class="modal-header"><h5 class="modal-title">Müşteri Düzenle ({{ c.tc }})</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-6"><label class="form-label small">Ad</label><input class="form-control form-control-sm" name="ad" value="{{ c.ad }}" required></div>
+                <div class="col-6"><label class="form-label small">Soyad</label><input class="form-control form-control-sm" name="soyad" value="{{ c.soyad }}" required></div>
+                <div class="col-12"><label class="form-label small">Adres</label><input class="form-control form-control-sm" name="adres" value="{{ c.adres or '' }}"></div>
+                <div class="col-12"><label class="form-label small">Yeni Telefon Ekle (Opsiyonel)</label><input class="form-control form-control-sm" name="yeniTelno" placeholder="05xx..."></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal">İptal</button><button class="btn btn-primary btn-sm" type="submit">Kaydet</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
+{% if can_create %}
+<div class="modal fade" id="addCustomerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="{{ url_for('customers.add_customer') }}">
+            <div class="modal-header"><h5 class="modal-title">Yeni Müşteri Ekle</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-12"><label class="form-label small">TC Kimlik No (11 hane)</label><input class="form-control form-control-sm" name="tc" maxlength="11" minlength="11" required></div>
+                <div class="col-6"><label class="form-label small">Ad</label><input class="form-control form-control-sm" name="ad" required></div>
+                <div class="col-6"><label class="form-label small">Soyad</label><input class="form-control form-control-sm" name="soyad" required></div>
+                <div class="col-12"><label class="form-label small">Telefon</label><input class="form-control form-control-sm" name="telno" placeholder="05xx..."></div>
+                <div class="col-12"><label class="form-label small">Adres</label><input class="form-control form-control-sm" name="adres"></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal">İptal</button><button class="btn btn-primary btn-sm" type="submit">Kaydet</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

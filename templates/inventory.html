@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Yedek Parça ve Hizmetler | Araç Satış ve Servis{% endblock %}
+{% block content %}
+{% set can_create = session.get('is_admin') or session.get('perms', {}).get('create') %}
+{% set can_update = session.get('is_admin') or session.get('perms', {}).get('update') %}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">STOK VE KATALOG</p>
+        <h1>Yedek Parça ve Hizmetler</h1>
+        <p class="text-muted mb-0">Servislerde kullanılan yedek parça stoklarını ve standart hizmet ücretlerini yönetin.</p>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-xl-7">
+        <div class="panel-card h-100">
+            <div class="panel-heading"><div><h2>Yedek Parça Stokları</h2><p>{{ parts|length }} parça tanımlı</p></div></div>
+            <div class="table-responsive">
+                <table class="table align-middle app-table">
+                    <thead><tr><th>Kod</th><th>Parça Adı</th><th>Stok</th><th>Birim Fiyat</th><th>Güncelle</th></tr></thead>
+                    <tbody>
+                        {% for p in parts %}
+                        <tr>
+                            <td><strong>{{ p.parcaKodu }}</strong></td>
+                            <td>{{ p.parcaAdi }}</td>
+                            <td><span class="state-pill {{ 'success' if p.stokAdedi > 5 else 'warning' }}">{{ p.stokAdedi }}</span></td>
+                            <td>{{ "{:,.2f}".format(p.birimFiyat) }} ₺</td>
+                            <td>
+                                {% if can_update %}
+                                <form class="d-flex gap-1" method="post" action="{{ url_for('inventory.update_part', parca_id=p.parcaId) }}">
+                                    <input class="form-control form-control-sm" style="width:65px" type="number" name="stokAdedi" value="{{ p.stokAdedi }}" min="0">
+                                    <input class="form-control form-control-sm" style="width:85px" type="number" step="0.01" name="birimFiyat" value="{{ p.birimFiyat }}">
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit">Kaydet</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if can_create %}
+            <form class="row g-2 border-top pt-3 mt-2" method="post" action="{{ url_for('inventory.add_part') }}">
+                <div class="col-3"><input class="form-control form-control-sm" name="parcaKodu" placeholder="Parça Kodu" required></div>
+                <div class="col-4"><input class="form-control form-control-sm" name="parcaAdi" placeholder="Parça Adı" required></div>
+                <div class="col-2"><input class="form-control form-control-sm" type="number" name="stokAdedi" placeholder="Stok" value="10" required></div>
+                <div class="col-3"><input class="form-control form-control-sm" type="number" step="0.01" name="birimFiyat" placeholder="Fiyat ₺" required></div>
+                <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">+ Yeni Parça Ekle</button></div>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+        <div class="panel-card h-100">
+            <div class="panel-heading"><div><h2>Servis Hizmetleri</h2><p>{{ services|length }} hizmet tanımlı</p></div></div>
+            <table class="table align-middle app-table">
+                <thead><tr><th>Hizmet Adı</th><th>Standart Ücret</th></tr></thead>
+                <tbody>
+                    {% for h in services %}
+                    <tr><td><strong>{{ h.hizmetAdi }}</strong></td><td>{{ "{:,.2f}".format(h.standartUcret) }} ₺</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if can_create %}
+            <form class="row g-2 border-top pt-3 mt-2" method="post" action="{{ url_for('inventory.add_hizmet') }}">
+                <div class="col-7"><input class="form-control form-control-sm" name="hizmetAdi" placeholder="Yeni Hizmet Adı" required></div>
+                <div class="col-5"><input class="form-control form-control-sm" type="number" step="0.01" name="standartUcret" placeholder="Ücret ₺" required></div>
+                <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">+ Yeni Hizmet Ekle</button></div>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

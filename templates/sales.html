@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Satış İşlemleri | Araç Satış ve Servis{% endblock %}
+{% block content %}
+{% set can_create = session.get('is_admin') or session.get('perms', {}).get('create') %}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">SATIŞ OPERASYONU</p>
+        <h1>Satış İşlemleri</h1>
+        <p class="text-muted mb-0">Sıfır araç satış faturalarını ve tahsilat ödemelerini yönetin.</p>
+    </div>
+    {% if can_create %}
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addSaleModal">+ Yeni Satış Oluştur</button>
+    {% endif %}
+</div>
+
+<div class="panel-card">
+    <div class="panel-heading"><div><h2>Satış Kayıtları</h2><p>Toplam {{ sales|length }} satış</p></div></div>
+    <div class="table-responsive">
+        <table class="table align-middle app-table mb-0">
+            <thead>
+                <tr>
+                    <th>Fatura No</th>
+                    <th>Araç / Şasi</th>
+                    <th>Müşteri</th>
+                    <th>Satıcı</th>
+                    <th>Satış Tarihi</th>
+                    <th>Satış Fiyatı</th>
+                    <th>Ödenen</th>
+                    <th class="text-end">Tahsilat</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sales %}
+                <tr>
+                    <td><strong>{{ s.faturaNo }}</strong></td>
+                    <td><strong>{{ s.marka }} {{ s.model }} ({{ s.yil }})</strong><small>{{ s.saseno }}</small></td>
+                    <td><strong>{{ s.musteriAdSoyad }}</strong><small>{{ s.musteriTc }}</small></td>
+                    <td>{{ s.saticiAdSoyad }}</td>
+                    <td>{{ s.satisTarihi.strftime('%d.%m.%Y %H:%M') if s.satisTarihi else '-' }}</td>
+                    <td><strong>{{ "{:,.2f}".format(s.satisFiyati) }} ₺</strong></td>
+                    <td>
+                        {% if s.toplamOdenen >= s.satisFiyati %}
+                        <span class="state-pill success">{{ "{:,.2f}".format(s.toplamOdenen) }} ₺</span>
+                        {% else %}
+                        <span class="state-pill warning">{{ "{:,.2f}".format(s.toplamOdenen) }} ₺</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if can_create %}
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#payModal{{ loop.index }}">+ Ödeme Al</button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center py-4 text-muted">Henüz satış kaydı bulunmuyor.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% for s in sales %}
+{% if can_create %}
+<div class="modal fade" id="payModal{{ loop.index }}" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <form class="modal-content" method="post" action="{{ url_for('sales.add_payment', fatura_no=s.faturaNo) }}">
+            <div class="modal-header"><h5 class="modal-title">Ödeme Al ({{ s.faturaNo }})</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small">Tutar (₺)</label>
+                    <input class="form-control form-control-sm" type="number" step="0.01" name="tutar" required>
+                </div>
+                <div>
+                    <label class="form-label small">Ödeme Türü</label>
+                    <select class="form-select form-select-sm" name="odemeTuru">
+                        <option value="Havale/EFT">Havale/EFT</option>
+                        <option value="Nakit">Nakit</option>
+                        <option value="Kredi Kartı">Kredi Kartı</option>
+                        <option value="Taşıt Kredisi">Taşıt Kredisi</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm w-100" type="submit">Ödemeyi Kaydet</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
+{% if can_create %}
+<div class="modal fade" id="addSaleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="{{ url_for('sales.add_sale') }}">
+            <div class="modal-header"><h5 class="modal-title">Yeni Araç Satışı</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-6"><label class="form-label small">Fatura No</label><input class="form-control form-control-sm" name="faturaNo" placeholder="Örn: FTR-2026-0002" required></div>
+                <div class="col-6"><label class="form-label small">Satış Fiyatı (₺)</label><input class="form-control form-control-sm" type="number" step="0.01" name="satisFiyati" required></div>
+                <div class="col-12">
+                    <label class="form-label small">Stoktaki Araç</label>
+                    <select class="form-select form-select-sm" name="saseno" required>
+                        {% for v in available_vehicles %}
+                        <option value="{{ v.saseno }}">{{ v.marka }} {{ v.model }} ({{ v.yil }}) - {{ v.renk }} [{{ v.saseno }}] · {{ "{:,.0f}".format(v.listeFiyati) }} ₺</option>
+                        {% else %}
+                        <option value="" disabled selected>Stokta uygun araç yok</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small">Müşteri</label>
+                    <select class="form-select form-select-sm" name="musteriTc" required>
+                        {% for c in customers %}
+                        <option value="{{ c.tc }}">{{ c.ad }} {{ c.soyad }} ({{ c.tc }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small">Satıcı Personel</label>
+                    <select class="form-select form-select-sm" name="saticiTcno" required>
+                        {% for sel in sellers %}
+                        <option value="{{ sel.tcno }}">{{ sel.ad }} {{ sel.soyad }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6"><label class="form-label small">Peşinat / Ödeme (Opsiyonel)</label><input class="form-control form-control-sm" type="number" step="0.01" name="odemeTutari" placeholder="0"></div>
+                <div class="col-6">
+                    <label class="form-label small">Ödeme Türü</label>
+                    <select class="form-select form-select-sm" name="odemeTuru">
+                        <option value="Havale/EFT">Havale/EFT</option>
+                        <option value="Nakit">Nakit</option>
+                        <option value="Kredi Kartı">Kredi Kartı</option>
+                        <option value="Taşıt Kredisi">Taşıt Kredisi</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal">İptal</button><button class="btn btn-primary btn-sm" type="submit">Satışı Tamamla</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

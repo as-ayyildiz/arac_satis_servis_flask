@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Yedekleme ve Geri Yükleme | Araç Satış ve Servis{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">VERİTABANI GÜVENLİĞİ (ADMİN)</p>
+        <h1>Veritabanı Yedekleme ve Geri Yükleme</h1>
+        <p class="text-muted mb-0">SQL Server üzerinde <code>AracSatisServisDB</code> için gerçek <code>BACKUP</code> ve <code>RESTORE</code> işlemleri.</p>
+    </div>
+    <form method="post" action="{{ url_for('admin_ops.create_backup') }}">
+        <button class="btn btn-primary btn-sm" type="submit">⬇ Yeni Veritabanı Yedeği Al (.bak)</button>
+    </form>
+</div>
+
+<div class="alert alert-warning border-0 small">
+    <strong>Dikkat:</strong> Yedekten geri yükleme (<code>RESTORE DATABASE</code>) işlemi mevcut veritabanını seçilen yedek anındaki haline döndürür. Yedek dosyaları SQL Server varsayılan yedek klasörüne kaydedilir: <code>{{ backup_dir }}</code>
+</div>
+
+<div class="panel-card">
+    <div class="panel-heading"><div><h2>Alınan Yedekler</h2><p>SQL Server (msdb) geçmişindeki son yedek dosyaları</p></div></div>
+    <div class="table-responsive">
+        <table class="table align-middle app-table mb-0">
+            <thead><tr><th>Tarih</th><th>Yedek Dosyası Yolu</th><th>Boyut</th><th class="text-end">Geri Yükle</th></tr></thead>
+            <tbody>
+                {% for b in backups %}
+                <tr>
+                    <td>{{ b.tarih.strftime('%d.%m.%Y %H:%M:%S') if b.tarih else '-' }}</td>
+                    <td><code>{{ b.dosyaYolu }}</code></td>
+                    <td>{{ b.boyutMB }} MB</td>
+                    <td class="text-end">
+                        <form method="post" action="{{ url_for('admin_ops.restore_backup') }}" onsubmit="return confirm('DİKKAT: Veritabanı bu yedek dosyasına geri döndürülecek. Onaylıyor musunuz?');">
+                            <input type="hidden" name="bak_path" value="{{ b.dosyaYolu }}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Yedekten Geri Dön</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center py-4 text-muted">Henüz alınmış bir veritabanı yedeği bulunmuyor. Sağ üstten ilk yedeği alabilirsiniz.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

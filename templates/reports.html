@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Raporlama | Araç Satış ve Servis{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">STORED PROCEDURE RAPORLARI</p>
+        <h1>Raporlama ve Dışa Aktarma</h1>
+        <p class="text-muted mb-0">5 farklı SQL Server Stored Procedure raporunu filtreleyin ve Excel / CSV olarak indirin.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-success btn-sm" href="{{ url_for('reports.export_report', fmt='xlsx', **request.args) }}">Excel İndir (.xlsx)</a>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('reports.export_report', fmt='csv', **request.args) }}">CSV İndir</a>
+    </div>
+</div>
+
+<ul class="nav nav-pills mb-3 gap-1">
+    {% for key, label in tabs %}
+    <li class="nav-item">
+        <a class="nav-link btn-sm {{ 'active' if active_tab == key else 'bg-white border text-dark' }}" href="{{ url_for('reports.index', tab=key) }}">{{ label }}</a>
+    </li>
+    {% endfor %}
+</ul>
+
+<div class="panel-card mb-3">
+    <form class="row g-2 align-items-end" method="get" action="{{ url_for('reports.index') }}">
+        <input type="hidden" name="tab" value="{{ active_tab }}">
+        {% if active_tab == 'arac_arama' %}
+            <div class="col-md-3"><label class="form-label small">Marka</label><input class="form-control form-control-sm" name="marka" value="{{ filters.get('marka', '') }}"></div>
+            <div class="col-md-3"><label class="form-label small">Model</label><input class="form-control form-control-sm" name="model" value="{{ filters.get('model', '') }}"></div>
+            <div class="col-md-3">
+                <label class="form-label small">Durum</label>
+                <select class="form-select form-select-sm" name="durum">
+                    <option value="">Tümü</option>
+                    {% for d in ['Stokta', 'Rezerve', 'Satıldı', 'Serviste'] %}
+                    <option value="{{ d }}" {{ 'selected' if filters.get('durum') == d else '' }}>{{ d }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% elif active_tab == 'musteri_arama' %}
+            <div class="col-md-3"><label class="form-label small">Ad</label><input class="form-control form-control-sm" name="ad" value="{{ filters.get('ad', '') }}"></div>
+            <div class="col-md-3"><label class="form-label small">Soyad</label><input class="form-control form-control-sm" name="soyad" value="{{ filters.get('soyad', '') }}"></div>
+            <div class="col-md-3"><label class="form-label small">TC Kimlik No</label><input class="form-control form-control-sm" name="tc" value="{{ filters.get('tc', '') }}"></div>
+        {% elif active_tab == 'satis_tarih' %}
+            <div class="col-md-3"><label class="form-label small">Başlangıç Tarihi</label><input class="form-control form-control-sm" type="date" name="baslangic" value="{{ filters.get('baslangic', '') }}"></div>
+            <div class="col-md-3"><label class="form-label small">Bitiş Tarihi</label><input class="form-control form-control-sm" type="date" name="bitis" value="{{ filters.get('bitis', '') }}"></div>
+        {% elif active_tab == 'servis_gecmisi' %}
+            <div class="col-md-3"><label class="form-label small">Plaka</label><input class="form-control form-control-sm" name="plaka" value="{{ filters.get('plaka', '') }}"></div>
+            <div class="col-md-3"><label class="form-label small">Şasi No</label><input class="form-control form-control-sm" name="saseno" value="{{ filters.get('saseno', '') }}"></div>
+            <div class="col-md-3"><label class="form-label small">Müşteri TC</label><input class="form-control form-control-sm" name="tc" value="{{ filters.get('tc', '') }}"></div>
+        {% elif active_tab == 'stok_durumu' %}
+            <div class="col-md-4"><label class="form-label small">Marka</label><input class="form-control form-control-sm" name="marka" value="{{ filters.get('marka', '') }}"></div>
+        {% endif %}
+        <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-primary btn-sm" type="submit">Raporu Getir</button>
+            <a class="btn btn-light btn-sm" href="{{ url_for('reports.index', tab=active_tab) }}">Temizle</a>
+        </div>
+    </form>
+</div>
+
+<div class="panel-card">
+    <div class="panel-heading"><div><h2>Rapor Sonuçları</h2><p>{{ rows|length }} kayıt döndü</p></div></div>
+    <div class="table-responsive">
+        <table class="table align-middle app-table mb-0">
+            <thead>
+                <tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    {% for cell in row %}
+                    <td>
+                        {% if cell is sameas true %}Evet
+                        {% elif cell is sameas false %}Hayır
+                        {% elif cell is none %}-
+                        {% else %}{{ cell }}
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% else %}
+                <tr><td colspan="{{ headers|length }}" class="text-center py-4 text-muted">Filtreye uygun kayıt bulunamadı.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

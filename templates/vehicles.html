@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Araç Yönetimi | Araç Satış ve Servis{% endblock %}
+{% block content %}
+{% set can_create = session.get('is_admin') or session.get('perms', {}).get('create') %}
+{% set can_update = session.get('is_admin') or session.get('perms', {}).get('update') %}
+{% set can_delete = session.get('is_admin') or session.get('perms', {}).get('delete') %}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">ENVANTER YÖNETİMİ</p>
+        <h1>Araç Yönetimi</h1>
+        <p class="text-muted mb-0">Araç modellerini ve şasi bazlı sıfır araç stoklarını yönetin.</p>
+    </div>
+    {% if can_create %}
+    <div class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addModelModal">+ Yeni Model</button>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addVehicleModal">+ Yeni Araç Ekle</button>
+    </div>
+    {% endif %}
+</div>
+
+<div class="panel-card mb-3">
+    <form class="row g-2 align-items-end" method="get" action="{{ url_for('vehicles.index') }}">
+        <div class="col-12 col-md-5">
+            <label class="form-label small fw-semibold">Arama (Marka, Model, Şasi No, Plaka)</label>
+            <input type="text" class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Örn: Toyota, Corolla, 06ABC...">
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold">Durum</label>
+            <select class="form-select form-select-sm" name="durum">
+                <option value="">Tümü</option>
+                {% for d in ['Stokta', 'Rezerve', 'Satıldı', 'Serviste'] %}
+                <option value="{{ d }}" {{ 'selected' if durum == d else '' }}>{{ d }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-4 d-flex gap-2">
+            <button class="btn btn-primary btn-sm" type="submit">Filtrele</button>
+            <a class="btn btn-light btn-sm" href="{{ url_for('vehicles.index') }}">Sıfırla</a>
+        </div>
+    </form>
+</div>
+
+<div class="panel-card mb-4">
+    <div class="panel-heading">
+        <div><h2>Araç Listesi</h2><p>Toplam {{ vehicles|length }} araç listeleniyor</p></div>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle app-table mb-0">
+            <thead>
+                <tr>
+                    <th>Şasi No</th>
+                    <th>Marka / Model</th>
+                    <th>Yıl / Motor / Vites</th>
+                    <th>Plaka</th>
+                    <th>Renk</th>
+                    <th>Liste Fiyatı</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vehicles %}
+                <tr>
+                    <td><strong>{{ v.saseno }}</strong><small>{{ v.motorNo }}</small></td>
+                    <td><strong>{{ v.marka }} {{ v.model }}</strong></td>
+                    <td>{{ v.yil }} · {{ v.motor }} · {{ v.vites }}</td>
+                    <td>{{ v.plaka or '-' }}</td>
+                    <td>{{ v.renk }}</td>
+                    <td>{{ "{:,.2f}".format(v.listeFiyati) }} ₺</td>
+                    <td>
+                        {% if v.durum == 'Stokta' %}
+                        <span class="state-pill success">Stokta</span>
+                        {% elif v.durum == 'Satıldı' %}
+                        <span class="state-pill bg-secondary-subtle text-secondary">Satıldı</span>
+                        {% else %}
+                        <span class="state-pill warning">{{ v.durum }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if can_update %}
+                        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editVehicle{{ loop.index }}">Düzenle</button>
+                        {% endif %}
+                        {% if can_delete %}
+                        <form class="d-inline" method="post" action="{{ url_for('vehicles.delete_vehicle', saseno=v.saseno) }}" onsubmit="return confirm('{{ v.saseno }} şasi numaralı aracı silip arşivlemek istiyor musunuz?');">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Sil</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center py-4 text-muted">Kayıtlı araç bulunamadı.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if archived %}
+<div class="panel-card">
+    <div class="panel-heading">
+        <div><h2>Silinen Araçlar Arşivi (Trigger Kaydı)</h2><p>INSTEAD OF DELETE trigger'ı ile otomatik arşivlenen kayıtlar</p></div>
+        <span class="subtle-tag">Arşiv</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle app-table mb-0">
+            <thead><tr><th>Şasi No</th><th>Model</th><th>Plaka</th><th>Renk</th><th>Silen Kullanıcı</th><th>Silinme Tarihi</th></tr></thead>
+            <tbody>
+                {% for a in archived %}
+                <tr>
+                    <td><strong>{{ a.saseno }}</strong><small>{{ a.motorNo }}</small></td>
+                    <td>{{ a.marka or '' }} {{ a.model or ('Model #' ~ a.modelId) }}</td>
+                    <td>{{ a.plaka or '-' }}</td>
+                    <td>{{ a.renk }}</td>
+                    <td>{{ a.silenKullanici }}</td>
+                    <td>{{ a.silinmeTarihi.strftime('%d.%m.%Y %H:%M') if a.silinmeTarihi else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% for v in vehicles %}
+{% if can_update %}
+<div class="modal fade" id="editVehicle{{ loop.index }}" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="{{ url_for('vehicles.update_vehicle', saseno=v.saseno) }}">
+            <div class="modal-header"><h5 class="modal-title">Araç Düzenle ({{ v.saseno }})</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-12">
+                    <label class="form-label small">Model</label>
+                    <select class="form-select form-select-sm" name="modelId" required>
+                        {% for m in models %}
+                        <option value="{{ m.modelId }}" {{ 'selected' if m.modelId == v.modelId else '' }}>{{ m.marka }} {{ m.model }} ({{ m.yil }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6"><label class="form-label small">Motor No</label><input class="form-control form-control-sm" name="motorNo" value="{{ v.motorNo }}" required></div>
+                <div class="col-6"><label class="form-label small">Plaka</label><input class="form-control form-control-sm" name="plaka" value="{{ v.plaka or '' }}"></div>
+                <div class="col-6"><label class="form-label small">Renk</label><input class="form-control form-control-sm" name="renk" value="{{ v.renk }}" required></div>
+                <div class="col-6">
+                    <label class="form-label small">Durum</label>
+                    <select class="form-select form-select-sm" name="durum">
+                        {% for d in ['Stokta', 'Rezerve', 'Satıldı', 'Serviste'] %}
+                        <option value="{{ d }}" {{ 'selected' if v.durum == d else '' }}>{{ d }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal">İptal</button><button class="btn btn-primary btn-sm" type="submit">Kaydet</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
+{% if can_create %}
+<div class="modal fade" id="addVehicleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="{{ url_for('vehicles.add_vehicle') }}">
+            <div class="modal-header"><h5 class="modal-title">Yeni Araç Ekle</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-12">
+                    <label class="form-label small">Araç Modeli</label>
+                    <select class="form-select form-select-sm" name="modelId" required>
+                        {% for m in models %}
+                        <option value="{{ m.modelId }}">{{ m.marka }} {{ m.model }} ({{ m.yil }} · {{ "{:,.0f}".format(m.listeFiyati) }} ₺)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6"><label class="form-label small">Şasi No</label><input class="form-control form-control-sm" name="saseno" required></div>
+                <div class="col-6"><label class="form-label small">Motor No</label><input class="form-control form-control-sm" name="motorNo" required></div>
+                <div class="col-6"><label class="form-label small">Plaka (Opsiyonel)</label><input class="form-control form-control-sm" name="plaka" placeholder="Boş bırakılabilir"></div>
+                <div class="col-6"><label class="form-label small">Renk</label><input class="form-control form-control-sm" name="renk" required></div>
+                <input type="hidden" name="durum" value="Stokta">
+            </div>
+            <div class="modal-footer"><button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal">İptal</button><button class="btn btn-primary btn-sm" type="submit">Ekle</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="addModelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="{{ url_for('vehicles.add_model') }}">
+            <div class="modal-header"><h5 class="modal-title">Yeni Araç Modeli Tanımla</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-6"><label class="form-label small">Marka</label><input class="form-control form-control-sm" name="marka" required></div>
+                <div class="col-6"><label class="form-label small">Model</label><input class="form-control form-control-sm" name="model" required></div>
+                <div class="col-4"><label class="form-label small">Yıl</label><input class="form-control form-control-sm" type="number" name="yil" value="2026" required></div>
+                <div class="col-4"><label class="form-label small">Motor</label><input class="form-control form-control-sm" name="motor" required></div>
+                <div class="col-4"><label class="form-label small">Vites</label><input class="form-control form-control-sm" name="vites" value="Otomatik" required></div>
+                <div class="col-12"><label class="form-label small">Liste Fiyatı (₺)</label><input class="form-control form-control-sm" type="number" step="0.01" name="listeFiyati" required></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal">İptal</button><button class="btn btn-primary btn-sm" type="submit">Modeli Kaydet</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
