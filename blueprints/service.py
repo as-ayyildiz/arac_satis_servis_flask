@@ -21,13 +21,13 @@ def index():
                 sv.garantiKapsamindaMi, sv.girisKilometresi,
                 a.saseno, a.plaka, am.marka, am.model,
                 mu.ad + N' ' + mu.soyad AS musteriAdSoyad,
-                ISNULL((SELECT SUM(uygulananUcret) FROM dbo.ServisHizmetDetay sh WHERE sh.servisId = sv.servisId), 0) AS hizmetToplam,
-                ISNULL((SELECT SUM(birimSatisFiyati * adet) FROM dbo.ServisParcaDetay sp WHERE sp.servisId = sv.servisId), 0) AS parcaToplam,
-                ISNULL((SELECT SUM(tutar) FROM dbo.ServisOdeme so WHERE so.servisId = sv.servisId), 0) AS odenenToplam
-            FROM dbo.Servis sv
-            INNER JOIN dbo.Arac a       ON a.saseno   = sv.saseno
-            INNER JOIN dbo.AracModel am ON am.modelId = a.modelId
-            INNER JOIN dbo.Musteri mu   ON mu.tc      = sv.musteriTc
+                ISNULL((SELECT SUM(uygulananUcret) FROM ServisHizmetDetay sh WHERE sh.servisId = sv.servisId), 0) AS hizmetToplam,
+                ISNULL((SELECT SUM(birimSatisFiyati * adet) FROM ServisParcaDetay sp WHERE sp.servisId = sv.servisId), 0) AS parcaToplam,
+                ISNULL((SELECT SUM(tutar) FROM ServisOdeme so WHERE so.servisId = sv.servisId), 0) AS odenenToplam
+            FROM Servis sv
+            INNER JOIN Arac a       ON a.saseno   = sv.saseno
+            INNER JOIN AracModel am ON am.modelId = a.modelId
+            INNER JOIN Musteri mu   ON mu.tc      = sv.musteriTc
             ORDER BY sv.gelisTarihi DESC
             """
         )
@@ -36,14 +36,14 @@ def index():
         cursor.execute(
             """
             SELECT a.saseno, a.plaka, am.marka, am.model
-            FROM dbo.Arac a
-            INNER JOIN dbo.AracModel am ON am.modelId = a.modelId
+            FROM Arac a
+            INNER JOIN AracModel am ON am.modelId = a.modelId
             ORDER BY am.marka, am.model
             """
         )
         vehicles = fetch_all_dicts(cursor)
 
-        cursor.execute("SELECT tc, ad, soyad FROM dbo.Musteri ORDER BY ad, soyad")
+        cursor.execute("SELECT tc, ad, soyad FROM Musteri ORDER BY ad, soyad")
         customers = fetch_all_dicts(cursor)
     finally:
         conn.close()
@@ -73,7 +73,7 @@ def add_service():
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO dbo.Servis
+            INSERT INTO Servis
                 (sikayetNotu, hasarEkspertizNotu, garantiKapsamindaMi, girisKilometresi, saseno, musteriTc, kabulEdenTcno)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
@@ -102,11 +102,11 @@ def detail(servis_id):
                 sv.*, a.plaka, am.marka, am.model,
                 mu.ad + N' ' + mu.soyad AS musteriAdSoyad,
                 p.ad + N' ' + p.soyad AS kabulEdenAdSoyad
-            FROM dbo.Servis sv
-            INNER JOIN dbo.Arac a       ON a.saseno   = sv.saseno
-            INNER JOIN dbo.AracModel am ON am.modelId = a.modelId
-            INNER JOIN dbo.Musteri mu   ON mu.tc      = sv.musteriTc
-            INNER JOIN dbo.Personel p   ON p.tcno     = sv.kabulEdenTcno
+            FROM Servis sv
+            INNER JOIN Arac a       ON a.saseno   = sv.saseno
+            INNER JOIN AracModel am ON am.modelId = a.modelId
+            INNER JOIN Musteri mu   ON mu.tc      = sv.musteriTc
+            INNER JOIN Personel p   ON p.tcno     = sv.kabulEdenTcno
             WHERE sv.servisId = ?
             """,
             (servis_id,),
@@ -119,9 +119,9 @@ def detail(servis_id):
         cursor.execute(
             """
             SELECT sh.hizmetId, h.hizmetAdi, sh.uygulananUcret, p.ad + N' ' + p.soyad AS teknisyenAdSoyad
-            FROM dbo.ServisHizmetDetay sh
-            INNER JOIN dbo.Hizmet h   ON h.hizmetId = sh.hizmetId
-            INNER JOIN dbo.Personel p ON p.tcno     = sh.teknisyenTcno
+            FROM ServisHizmetDetay sh
+            INNER JOIN Hizmet h   ON h.hizmetId = sh.hizmetId
+            INNER JOIN Personel p ON p.tcno     = sh.teknisyenTcno
             WHERE sh.servisId = ?
             """,
             (servis_id,),
@@ -132,8 +132,8 @@ def detail(servis_id):
             """
             SELECT sp.parcaId, yp.parcaKodu, yp.parcaAdi, sp.birimSatisFiyati, sp.adet,
                    (sp.birimSatisFiyati * sp.adet) AS araToplam
-            FROM dbo.ServisParcaDetay sp
-            INNER JOIN dbo.YedekParca yp ON yp.parcaId = sp.parcaId
+            FROM ServisParcaDetay sp
+            INNER JOIN YedekParca yp ON yp.parcaId = sp.parcaId
             WHERE sp.servisId = ?
             """,
             (servis_id,),
@@ -143,8 +143,8 @@ def detail(servis_id):
         cursor.execute(
             """
             SELECT so.odemeId, so.odemeTarihi, so.tutar, so.odemeTuru, p.ad + N' ' + p.soyad AS personelAdSoyad
-            FROM dbo.ServisOdeme so
-            INNER JOIN dbo.Personel p ON p.tcno = so.personelTcno
+            FROM ServisOdeme so
+            INNER JOIN Personel p ON p.tcno = so.personelTcno
             WHERE so.servisId = ?
             ORDER BY so.odemeTarihi DESC
             """,
@@ -152,17 +152,17 @@ def detail(servis_id):
         )
         payments = fetch_all_dicts(cursor)
 
-        cursor.execute("SELECT hizmetId, hizmetAdi, standartUcret FROM dbo.Hizmet ORDER BY hizmetAdi")
+        cursor.execute("SELECT hizmetId, hizmetAdi, standartUcret FROM Hizmet ORDER BY hizmetAdi")
         all_hizmet = fetch_all_dicts(cursor)
 
-        cursor.execute("SELECT parcaId, parcaKodu, parcaAdi, stokAdedi, birimFiyat FROM dbo.YedekParca ORDER BY parcaAdi")
+        cursor.execute("SELECT parcaId, parcaKodu, parcaAdi, stokAdedi, birimFiyat FROM YedekParca ORDER BY parcaAdi")
         all_parts = fetch_all_dicts(cursor)
 
         cursor.execute(
             """
             SELECT td.tcno, p.ad, p.soyad, td.uzmanlikAlani
-            FROM dbo.TeknisyenDetay td
-            INNER JOIN dbo.Personel p ON p.tcno = td.tcno
+            FROM TeknisyenDetay td
+            INNER JOIN Personel p ON p.tcno = td.tcno
             ORDER BY p.ad, p.soyad
             """
         )
@@ -202,7 +202,7 @@ def add_hizmet(servis_id):
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO dbo.ServisHizmetDetay (servisId, hizmetId, uygulananUcret, teknisyenTcno)
+            INSERT INTO ServisHizmetDetay (servisId, hizmetId, uygulananUcret, teknisyenTcno)
             VALUES (?, ?, ?, ?)
             """,
             (servis_id, int(hizmet_id), float(ucret), teknisyen_tc),
@@ -231,7 +231,7 @@ def add_part(servis_id):
         # ServisParcaDetay eklenince trg_ServisParcaDetay_StokGuncelle stok düşer / kontrol eder
         cursor.execute(
             """
-            INSERT INTO dbo.ServisParcaDetay (servisId, parcaId, birimSatisFiyati, adet)
+            INSERT INTO ServisParcaDetay (servisId, parcaId, birimSatisFiyati, adet)
             VALUES (?, ?, ?, ?)
             """,
             (servis_id, int(parca_id), float(fiyat), int(adet)),
@@ -258,7 +258,7 @@ def add_payment(servis_id):
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO dbo.ServisOdeme (tutar, odemeTuru, servisId, personelTcno)
+            INSERT INTO ServisOdeme (tutar, odemeTuru, servisId, personelTcno)
             VALUES (?, ?, ?, ?)
             """,
             (float(tutar), odeme_turu, servis_id, session.get("tcno")),
@@ -280,7 +280,7 @@ def deliver(servis_id):
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("UPDATE dbo.Servis SET teslimTarihi = GETDATE() WHERE servisId = ?", (servis_id,))
+        cursor.execute("UPDATE Servis SET teslimTarihi = GETDATE() WHERE servisId = ?", (servis_id,))
         conn.commit()
         flash("Servis kaydı teslim edildi olarak işaretlendi.", "success")
     except pyodbc.Error as exc:

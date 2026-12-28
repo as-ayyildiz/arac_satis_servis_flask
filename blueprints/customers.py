@@ -21,8 +21,8 @@ def index():
             SELECT
                 m.tc, m.ad, m.soyad, m.adres,
                 ISNULL(STRING_AGG(mt.telno, ', '), '') AS telefonlar
-            FROM dbo.Musteri m
-            LEFT JOIN dbo.MusteriTelefon mt ON mt.tc = m.tc
+            FROM Musteri m
+            LEFT JOIN MusteriTelefon mt ON mt.tc = m.tc
             WHERE (? = '' OR m.tc LIKE '%' + ? + '%' OR m.ad LIKE N'%' + ? + N'%' OR m.soyad LIKE N'%' + ? + N'%')
             GROUP BY m.tc, m.ad, m.soyad, m.adres
             ORDER BY m.ad, m.soyad
@@ -34,7 +34,7 @@ def index():
         cursor.execute(
             """
             SELECT TOP 20 arsivId, tc, ad, soyad, adres, silinmeTarihi, silenKullanici
-            FROM dbo.SilinenMusteri
+            FROM SilinenMusteri
             ORDER BY silinmeTarihi DESC
             """
         )
@@ -65,12 +65,12 @@ def add_customer():
     try:
         cursor = conn.cursor()
         cursor.execute(
-            "INSERT INTO dbo.Musteri (tc, ad, soyad, adres) VALUES (?, ?, ?, ?)",
+            "INSERT INTO Musteri (tc, ad, soyad, adres) VALUES (?, ?, ?, ?)",
             (tc, ad, soyad, adres),
         )
         if telno:
             cursor.execute(
-                "INSERT INTO dbo.MusteriTelefon (tc, telno) VALUES (?, ?)",
+                "INSERT INTO MusteriTelefon (tc, telno) VALUES (?, ?)",
                 (tc, telno),
             )
         conn.commit()
@@ -96,14 +96,14 @@ def update_customer(tc):
     try:
         cursor = conn.cursor()
         cursor.execute(
-            "UPDATE dbo.Musteri SET ad = ?, soyad = ?, adres = ? WHERE tc = ?",
+            "UPDATE Musteri SET ad = ?, soyad = ?, adres = ? WHERE tc = ?",
             (ad, soyad, adres, tc),
         )
         if yeni_telno:
             cursor.execute(
                 """
-                IF NOT EXISTS (SELECT 1 FROM dbo.MusteriTelefon WHERE tc = ? AND telno = ?)
-                    INSERT INTO dbo.MusteriTelefon (tc, telno) VALUES (?, ?)
+                IF NOT EXISTS (SELECT 1 FROM MusteriTelefon WHERE tc = ? AND telno = ?)
+                    INSERT INTO MusteriTelefon (tc, telno) VALUES (?, ?)
                 """,
                 (tc, yeni_telno, tc, yeni_telno),
             )
@@ -124,8 +124,9 @@ def delete_customer(tc):
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        set_session_user(cursor, session.get("username"))
-        cursor.execute("DELETE FROM dbo.Musteri WHERE tc = ?", (tc,))
+        # AFTER DELETE trigger'ından önce bağlı telefonları sil (satış/servis varsa rollback hepsini geri alır)
+        cursor.execute("DELETE FROM MusteriTelefon WHERE tc = ?", (tc,))
+        cursor.execute("DELETE FROM Musteri WHERE tc = ?", (tc,))
         conn.commit()
         flash(f"{tc} TC numaralı müşteri silindi ve SilinenMusteri tablosuna arşivlendi.", "success")
     except pyodbc.Error as exc:

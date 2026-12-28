@@ -18,7 +18,7 @@ GO
    1. SEVİYE: BAĞIMSIZ ANA TABLOLAR
    ---------------------------------------------------------------------------- */
 
-CREATE TABLE dbo.GorevRol (
+CREATE TABLE GorevRol (
     gorevId         INT IDENTITY(1,1) NOT NULL,
     gorev           NVARCHAR(50)      NOT NULL,
     -- Yetkilendirme (Okuma / Ekleme / Güncelleme / Silme izinleri)
@@ -32,7 +32,7 @@ CREATE TABLE dbo.GorevRol (
 );
 GO
 
-CREATE TABLE dbo.AracModel (
+CREATE TABLE AracModel (
     modelId     INT IDENTITY(1,1) NOT NULL,
     marka       NVARCHAR(50)      NOT NULL,
     model       NVARCHAR(60)      NOT NULL,
@@ -47,7 +47,7 @@ CREATE TABLE dbo.AracModel (
 );
 GO
 
-CREATE TABLE dbo.Musteri (
+CREATE TABLE Musteri (
     tc      CHAR(11)      NOT NULL,
     ad      NVARCHAR(50)  NOT NULL,
     soyad   NVARCHAR(50)  NOT NULL,
@@ -58,7 +58,7 @@ CREATE TABLE dbo.Musteri (
 );
 GO
 
-CREATE TABLE dbo.Hizmet (
+CREATE TABLE Hizmet (
     hizmetId      INT IDENTITY(1,1) NOT NULL,
     hizmetAdi     NVARCHAR(100)     NOT NULL,
     standartUcret DECIMAL(10,2)     NOT NULL,
@@ -69,7 +69,7 @@ CREATE TABLE dbo.Hizmet (
 );
 GO
 
-CREATE TABLE dbo.YedekParca (
+CREATE TABLE YedekParca (
     parcaId    INT IDENTITY(1,1) NOT NULL,
     parcaKodu  VARCHAR(40)       NOT NULL,
     parcaAdi   NVARCHAR(120)     NOT NULL,
@@ -87,7 +87,7 @@ GO
    2. SEVİYE: 1. SEVİYEYE BAĞLI TABLOLAR
    ---------------------------------------------------------------------------- */
 
-CREATE TABLE dbo.Personel (
+CREATE TABLE Personel (
     tcno            CHAR(11)      NOT NULL,
     ad              NVARCHAR(50)  NOT NULL,
     soyad           NVARCHAR(50)  NOT NULL,
@@ -100,12 +100,12 @@ CREATE TABLE dbo.Personel (
     CONSTRAINT PK_Personel PRIMARY KEY (tcno),
     CONSTRAINT CK_Personel_TC   CHECK (LEN(tcno) = 11 AND tcno NOT LIKE '%[^0-9]%'),
     CONSTRAINT CK_Personel_Maas CHECK (maas > 0),
-    CONSTRAINT FK_Personel_GorevRol FOREIGN KEY (gorevId)      REFERENCES dbo.GorevRol(gorevId),
-    CONSTRAINT FK_Personel_Yonetici FOREIGN KEY (yoneticiTcno) REFERENCES dbo.Personel(tcno)
+    CONSTRAINT FK_Personel_GorevRol FOREIGN KEY (gorevId)      REFERENCES GorevRol(gorevId),
+    CONSTRAINT FK_Personel_Yonetici FOREIGN KEY (yoneticiTcno) REFERENCES Personel(tcno)
 );
 GO
 
-CREATE TABLE dbo.Arac (
+CREATE TABLE Arac (
     saseno  VARCHAR(20)  NOT NULL,
     motorNo VARCHAR(30)  NOT NULL,
     plaka   VARCHAR(15)  NULL, -- Sıfır stoktaki araçta plaka henüz olmayabilir
@@ -116,22 +116,22 @@ CREATE TABLE dbo.Arac (
     CONSTRAINT PK_Arac PRIMARY KEY (saseno),
     CONSTRAINT UQ_Arac_MotorNo UNIQUE (motorNo),
     CONSTRAINT CK_Arac_Durum   CHECK (durum IN (N'Stokta', N'Satıldı', N'Serviste', N'Rezerve')),
-    CONSTRAINT FK_Arac_Model   FOREIGN KEY (modelId) REFERENCES dbo.AracModel(modelId)
+    CONSTRAINT FK_Arac_Model   FOREIGN KEY (modelId) REFERENCES AracModel(modelId)
 );
 GO
 
 -- Plakası girilen araçlarda tekillik sağlar, plakasız (NULL) stok araçlarına izin verir
 CREATE UNIQUE INDEX UX_Arac_Plaka
-    ON dbo.Arac(plaka)
+    ON Arac(plaka)
     WHERE plaka IS NOT NULL;
 GO
 
-CREATE TABLE dbo.MusteriTelefon (
+CREATE TABLE MusteriTelefon (
     tc    CHAR(11)    NOT NULL,
     telno VARCHAR(20) NOT NULL,
 
     CONSTRAINT PK_MusteriTelefon PRIMARY KEY (tc, telno),
-    CONSTRAINT FK_MusteriTelefon_Musteri FOREIGN KEY (tc) REFERENCES dbo.Musteri(tc)
+    CONSTRAINT FK_MusteriTelefon_Musteri FOREIGN KEY (tc) REFERENCES Musteri(tc)
 );
 GO
 
@@ -139,16 +139,16 @@ GO
    3. SEVİYE: PERSONEL VE ARAÇ ÜZERİNE KURULAN TABLOLAR
    ---------------------------------------------------------------------------- */
 
-CREATE TABLE dbo.PersonelTelefon (
+CREATE TABLE PersonelTelefon (
     tcno  CHAR(11)    NOT NULL,
     telno VARCHAR(20) NOT NULL,
 
     CONSTRAINT PK_PersonelTelefon PRIMARY KEY (tcno, telno),
-    CONSTRAINT FK_PersonelTelefon_Personel FOREIGN KEY (tcno) REFERENCES dbo.Personel(tcno)
+    CONSTRAINT FK_PersonelTelefon_Personel FOREIGN KEY (tcno) REFERENCES Personel(tcno)
 );
 GO
 
-CREATE TABLE dbo.KullaniciHesap (
+CREATE TABLE KullaniciHesap (
     kullaniciId  INT IDENTITY(1,1) NOT NULL,
     kullaniciadi NVARCHAR(50)      NOT NULL,
     sifre        NVARCHAR(255)     NOT NULL, -- Hashlenmiş parola saklanır
@@ -158,31 +158,31 @@ CREATE TABLE dbo.KullaniciHesap (
     CONSTRAINT PK_KullaniciHesap PRIMARY KEY (kullaniciId),
     CONSTRAINT UQ_KullaniciHesap_Adi  UNIQUE (kullaniciadi),
     CONSTRAINT UQ_KullaniciHesap_Tcno UNIQUE (tcno),
-    CONSTRAINT FK_KullaniciHesap_Personel FOREIGN KEY (tcno) REFERENCES dbo.Personel(tcno)
+    CONSTRAINT FK_KullaniciHesap_Personel FOREIGN KEY (tcno) REFERENCES Personel(tcno)
 );
 GO
 
-CREATE TABLE dbo.SaticiDetay (
+CREATE TABLE SaticiDetay (
     tcno          CHAR(11)      NOT NULL,
     kotabilgileri NVARCHAR(120) NULL,
     primucreti    DECIMAL(10,2) NOT NULL CONSTRAINT DF_SaticiDetay_Prim DEFAULT (0),
 
     CONSTRAINT PK_SaticiDetay PRIMARY KEY (tcno),
     CONSTRAINT CK_SaticiDetay_Prim CHECK (primucreti >= 0),
-    CONSTRAINT FK_SaticiDetay_Personel FOREIGN KEY (tcno) REFERENCES dbo.Personel(tcno)
+    CONSTRAINT FK_SaticiDetay_Personel FOREIGN KEY (tcno) REFERENCES Personel(tcno)
 );
 GO
 
-CREATE TABLE dbo.TeknisyenDetay (
+CREATE TABLE TeknisyenDetay (
     tcno          CHAR(11)      NOT NULL,
     uzmanlikAlani NVARCHAR(100) NOT NULL,
 
     CONSTRAINT PK_TeknisyenDetay PRIMARY KEY (tcno),
-    CONSTRAINT FK_TeknisyenDetay_Personel FOREIGN KEY (tcno) REFERENCES dbo.Personel(tcno)
+    CONSTRAINT FK_TeknisyenDetay_Personel FOREIGN KEY (tcno) REFERENCES Personel(tcno)
 );
 GO
 
-CREATE TABLE dbo.Satis (
+CREATE TABLE Satis (
     faturaNo    VARCHAR(30)   NOT NULL,
     satisTarihi DATETIME2     NOT NULL CONSTRAINT DF_Satis_Tarih DEFAULT (GETDATE()),
     satisFiyati DECIMAL(14,2) NOT NULL,
@@ -193,13 +193,13 @@ CREATE TABLE dbo.Satis (
     CONSTRAINT PK_Satis PRIMARY KEY (faturaNo),
     CONSTRAINT UQ_Satis_Saseno UNIQUE (saseno), -- Her sıfır araç en fazla 1 kez satılır
     CONSTRAINT CK_Satis_Fiyat  CHECK (satisFiyati >= 0),
-    CONSTRAINT FK_Satis_Arac    FOREIGN KEY (saseno)     REFERENCES dbo.Arac(saseno),
-    CONSTRAINT FK_Satis_Satici  FOREIGN KEY (saticiTcno) REFERENCES dbo.SaticiDetay(tcno),
-    CONSTRAINT FK_Satis_Musteri FOREIGN KEY (musteriTc)  REFERENCES dbo.Musteri(tc)
+    CONSTRAINT FK_Satis_Arac    FOREIGN KEY (saseno)     REFERENCES Arac(saseno),
+    CONSTRAINT FK_Satis_Satici  FOREIGN KEY (saticiTcno) REFERENCES SaticiDetay(tcno),
+    CONSTRAINT FK_Satis_Musteri FOREIGN KEY (musteriTc)  REFERENCES Musteri(tc)
 );
 GO
 
-CREATE TABLE dbo.Servis (
+CREATE TABLE Servis (
     servisId            INT IDENTITY(1,1) NOT NULL,
     sikayetNotu         NVARCHAR(500)     NOT NULL,
     gelisTarihi         DATETIME2         NOT NULL CONSTRAINT DF_Servis_GelisTarihi DEFAULT (GETDATE()),
@@ -214,9 +214,9 @@ CREATE TABLE dbo.Servis (
     CONSTRAINT PK_Servis PRIMARY KEY (servisId),
     CONSTRAINT CK_Servis_Km     CHECK (girisKilometresi >= 0),
     CONSTRAINT CK_Servis_Tarih  CHECK (teslimTarihi IS NULL OR teslimTarihi >= gelisTarihi),
-    CONSTRAINT FK_Servis_Arac      FOREIGN KEY (saseno)        REFERENCES dbo.Arac(saseno),
-    CONSTRAINT FK_Servis_Musteri   FOREIGN KEY (musteriTc)     REFERENCES dbo.Musteri(tc),
-    CONSTRAINT FK_Servis_KabulEden FOREIGN KEY (kabulEdenTcno) REFERENCES dbo.Personel(tcno)
+    CONSTRAINT FK_Servis_Arac      FOREIGN KEY (saseno)        REFERENCES Arac(saseno),
+    CONSTRAINT FK_Servis_Musteri   FOREIGN KEY (musteriTc)     REFERENCES Musteri(tc),
+    CONSTRAINT FK_Servis_KabulEden FOREIGN KEY (kabulEdenTcno) REFERENCES Personel(tcno)
 );
 GO
 
@@ -224,7 +224,7 @@ GO
    4. SEVİYE: DETAY VE ÖDEME TABLOLARI
    ---------------------------------------------------------------------------- */
 
-CREATE TABLE dbo.SatisOdeme (
+CREATE TABLE SatisOdeme (
     odemeId      INT IDENTITY(1,1) NOT NULL,
     odemeTarihi  DATETIME2         NOT NULL CONSTRAINT DF_SatisOdeme_Tarih DEFAULT (GETDATE()),
     tutar        DECIMAL(14,2)     NOT NULL,
@@ -235,12 +235,12 @@ CREATE TABLE dbo.SatisOdeme (
     CONSTRAINT PK_SatisOdeme PRIMARY KEY (odemeId),
     CONSTRAINT CK_SatisOdeme_Tutar CHECK (tutar > 0),
     CONSTRAINT CK_SatisOdeme_Tur   CHECK (odemeTuru IN (N'Nakit', N'Kredi Kartı', N'Havale/EFT', N'Taşıt Kredisi')),
-    CONSTRAINT FK_SatisOdeme_Satis    FOREIGN KEY (faturaNo)     REFERENCES dbo.Satis(faturaNo),
-    CONSTRAINT FK_SatisOdeme_Personel FOREIGN KEY (personelTcno) REFERENCES dbo.Personel(tcno)
+    CONSTRAINT FK_SatisOdeme_Satis    FOREIGN KEY (faturaNo)     REFERENCES Satis(faturaNo),
+    CONSTRAINT FK_SatisOdeme_Personel FOREIGN KEY (personelTcno) REFERENCES Personel(tcno)
 );
 GO
 
-CREATE TABLE dbo.ServisOdeme (
+CREATE TABLE ServisOdeme (
     odemeId      INT IDENTITY(1,1) NOT NULL,
     odemeTarihi  DATETIME2         NOT NULL CONSTRAINT DF_ServisOdeme_Tarih DEFAULT (GETDATE()),
     tutar        DECIMAL(14,2)     NOT NULL,
@@ -251,12 +251,12 @@ CREATE TABLE dbo.ServisOdeme (
     CONSTRAINT PK_ServisOdeme PRIMARY KEY (odemeId),
     CONSTRAINT CK_ServisOdeme_Tutar CHECK (tutar > 0),
     CONSTRAINT CK_ServisOdeme_Tur   CHECK (odemeTuru IN (N'Nakit', N'Kredi Kartı', N'Havale/EFT')),
-    CONSTRAINT FK_ServisOdeme_Servis   FOREIGN KEY (servisId)     REFERENCES dbo.Servis(servisId),
-    CONSTRAINT FK_ServisOdeme_Personel FOREIGN KEY (personelTcno) REFERENCES dbo.Personel(tcno)
+    CONSTRAINT FK_ServisOdeme_Servis   FOREIGN KEY (servisId)     REFERENCES Servis(servisId),
+    CONSTRAINT FK_ServisOdeme_Personel FOREIGN KEY (personelTcno) REFERENCES Personel(tcno)
 );
 GO
 
-CREATE TABLE dbo.ServisHizmetDetay (
+CREATE TABLE ServisHizmetDetay (
     servisId       INT           NOT NULL,
     hizmetId       INT           NOT NULL,
     uygulananUcret DECIMAL(10,2) NOT NULL,
@@ -264,13 +264,13 @@ CREATE TABLE dbo.ServisHizmetDetay (
 
     CONSTRAINT PK_ServisHizmetDetay PRIMARY KEY (servisId, hizmetId),
     CONSTRAINT CK_ServisHizmetDetay_Ucret CHECK (uygulananUcret >= 0),
-    CONSTRAINT FK_ServisHizmetDetay_Servis    FOREIGN KEY (servisId)      REFERENCES dbo.Servis(servisId),
-    CONSTRAINT FK_ServisHizmetDetay_Hizmet    FOREIGN KEY (hizmetId)      REFERENCES dbo.Hizmet(hizmetId),
-    CONSTRAINT FK_ServisHizmetDetay_Teknisyen FOREIGN KEY (teknisyenTcno) REFERENCES dbo.TeknisyenDetay(tcno)
+    CONSTRAINT FK_ServisHizmetDetay_Servis    FOREIGN KEY (servisId)      REFERENCES Servis(servisId),
+    CONSTRAINT FK_ServisHizmetDetay_Hizmet    FOREIGN KEY (hizmetId)      REFERENCES Hizmet(hizmetId),
+    CONSTRAINT FK_ServisHizmetDetay_Teknisyen FOREIGN KEY (teknisyenTcno) REFERENCES TeknisyenDetay(tcno)
 );
 GO
 
-CREATE TABLE dbo.ServisParcaDetay (
+CREATE TABLE ServisParcaDetay (
     servisId         INT           NOT NULL,
     parcaId          INT           NOT NULL,
     birimSatisFiyati DECIMAL(10,2) NOT NULL,
@@ -279,8 +279,8 @@ CREATE TABLE dbo.ServisParcaDetay (
     CONSTRAINT PK_ServisParcaDetay PRIMARY KEY (servisId, parcaId),
     CONSTRAINT CK_ServisParcaDetay_Fiyat CHECK (birimSatisFiyati >= 0),
     CONSTRAINT CK_ServisParcaDetay_Adet  CHECK (adet > 0),
-    CONSTRAINT FK_ServisParcaDetay_Servis FOREIGN KEY (servisId) REFERENCES dbo.Servis(servisId),
-    CONSTRAINT FK_ServisParcaDetay_Parca  FOREIGN KEY (parcaId)  REFERENCES dbo.YedekParca(parcaId)
+    CONSTRAINT FK_ServisParcaDetay_Servis FOREIGN KEY (servisId) REFERENCES Servis(servisId),
+    CONSTRAINT FK_ServisParcaDetay_Parca  FOREIGN KEY (parcaId)  REFERENCES YedekParca(parcaId)
 );
 GO
 
@@ -288,7 +288,7 @@ GO
    5. ARŞİV TABLOLARI (SİLİNEN KAYITLARIN TAKİBİ İÇİN)
    ---------------------------------------------------------------------------- */
 
-CREATE TABLE dbo.SilinenArac (
+CREATE TABLE SilinenArac (
     arsivId        INT IDENTITY(1,1) NOT NULL,
     saseno         VARCHAR(20)       NOT NULL,
     motorNo        VARCHAR(30)       NOT NULL,
@@ -303,7 +303,7 @@ CREATE TABLE dbo.SilinenArac (
 );
 GO
 
-CREATE TABLE dbo.SilinenMusteri (
+CREATE TABLE SilinenMusteri (
     arsivId        INT IDENTITY(1,1) NOT NULL,
     tc             CHAR(11)          NOT NULL,
     ad             NVARCHAR(50)      NOT NULL,

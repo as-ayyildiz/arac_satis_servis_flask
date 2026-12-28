@@ -30,21 +30,23 @@
     <div class="col-12 col-xl-6">
         <div class="panel-card h-100">
             <div class="panel-heading"><div><h2>Uygulanan Hizmetler</h2><p>Teknisyen ve işçilik kalemleri</p></div></div>
-            <table class="table table-sm app-table">
-                <thead><tr><th>Hizmet</th><th>Teknisyen</th><th>Ücret</th></tr></thead>
-                <tbody>
-                    {% for h in applied_services %}
-                    <tr><td>{{ h.hizmetAdi }}</td><td>{{ h.teknisyenAdSoyad }}</td><td>{{ "{:,.2f}".format(h.uygulananUcret) }} ₺</td></tr>
-                    {% else %}
-                    <tr><td colspan="3" class="text-muted">Hizmet eklenmedi.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-sm app-table">
+                    <thead><tr><th>Hizmet</th><th>Teknisyen</th><th>Ücret</th></tr></thead>
+                    <tbody>
+                        {% for h in applied_services %}
+                        <tr><td>{{ h.hizmetAdi }}</td><td>{{ h.teknisyenAdSoyad }}</td><td>{{ "{:,.2f}".format(h.uygulananUcret) }} ₺</td></tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-muted">Hizmet eklenmedi.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
             {% if can_create %}
             <form class="row g-2 mt-2 border-top pt-3" method="post" action="{{ url_for('service.add_hizmet', servis_id=srv.servisId) }}">
                 <div class="col-5">
-                    <select class="form-select form-select-sm" name="hizmetId" required>
-                        {% for h in all_hizmet %}<option value="{{ h.hizmetId }}">{{ h.hizmetAdi }} ({{ "{:,.0f}".format(h.standartUcret) }} ₺)</option>{% endfor %}
+                    <select class="form-select form-select-sm" name="hizmetId" onchange="const opt=this.options[this.selectedIndex]; if(opt.dataset.price) this.form.uygulananUcret.value=opt.dataset.price;" required>
+                        {% for h in all_hizmet %}<option value="{{ h.hizmetId }}" data-price="{{ h.standartUcret }}">{{ h.hizmetAdi }} ({{ "{:,.0f}".format(h.standartUcret) }} ₺)</option>{% endfor %}
                     </select>
                 </div>
                 <div class="col-4">
@@ -52,7 +54,7 @@
                         {% for t in technicians %}<option value="{{ t.tcno }}">{{ t.ad }} {{ t.soyad }}</option>{% endfor %}
                     </select>
                 </div>
-                <div class="col-3"><input class="form-control form-control-sm" type="number" step="0.01" name="uygulananUcret" placeholder="Ücret ₺" required></div>
+                <div class="col-3"><input class="form-control form-control-sm" type="number" step="0.01" name="uygulananUcret" value="{{ all_hizmet[0].standartUcret if all_hizmet else '' }}" placeholder="Ücret ₺" required></div>
                 <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">+ Hizmet Ekle</button></div>
             </form>
             {% endif %}
@@ -61,26 +63,28 @@
 
     <div class="col-12 col-xl-6">
         <div class="panel-card h-100">
-            <div class="panel-heading"><div><h2>Kullanılan Yedek Parçalar</h2><p>Eklendiğinde stok trigger ile otomatik düşer</p></div></div>
-            <table class="table table-sm app-table">
-                <thead><tr><th>Parça</th><th>Adet</th><th>Birim</th><th>Toplam</th></tr></thead>
-                <tbody>
-                    {% for p in used_parts %}
-                    <tr><td>{{ p.parcaAdi }}</td><td>{{ p.adet }}</td><td>{{ "{:,.2f}".format(p.birimSatisFiyati) }} ₺</td><td>{{ "{:,.2f}".format(p.araToplam) }} ₺</td></tr>
-                    {% else %}
-                    <tr><td colspan="4" class="text-muted">Parça kullanılmadı.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="panel-heading"><div><h2>Kullanılan Yedek Parçalar</h2><p>INSTEAD OF INSERT trigger ile stok kontrolü ve düşümü yapılır</p></div></div>
+            <div class="table-responsive">
+                <table class="table table-sm app-table">
+                    <thead><tr><th>Parça</th><th>Adet</th><th>Birim</th><th>Toplam</th></tr></thead>
+                    <tbody>
+                        {% for p in used_parts %}
+                        <tr><td>{{ p.parcaAdi }}</td><td>{{ p.adet }}</td><td>{{ "{:,.2f}".format(p.birimSatisFiyati) }} ₺</td><td>{{ "{:,.2f}".format(p.araToplam) }} ₺</td></tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-muted">Parça kullanılmadı.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
             {% if can_create %}
             <form class="row g-2 mt-2 border-top pt-3" method="post" action="{{ url_for('service.add_part', servis_id=srv.servisId) }}">
                 <div class="col-6">
-                    <select class="form-select form-select-sm" name="parcaId" required>
-                        {% for p in all_parts %}<option value="{{ p.parcaId }}">{{ p.parcaAdi }} (Stok: {{ p.stokAdedi }} · {{ "{:,.0f}".format(p.birimFiyat) }} ₺)</option>{% endfor %}
+                    <select class="form-select form-select-sm" name="parcaId" onchange="const opt=this.options[this.selectedIndex]; if(opt.dataset.price) this.form.birimSatisFiyati.value=opt.dataset.price;" required>
+                        {% for p in all_parts %}<option value="{{ p.parcaId }}" data-price="{{ p.birimFiyat }}">{{ p.parcaAdi }} (Stok: {{ p.stokAdedi }} · {{ "{:,.0f}".format(p.birimFiyat) }} ₺)</option>{% endfor %}
                     </select>
                 </div>
                 <div class="col-2"><input class="form-control form-control-sm" type="number" name="adet" value="1" min="1" required></div>
-                <div class="col-4"><input class="form-control form-control-sm" type="number" step="0.01" name="birimSatisFiyati" placeholder="Birim Fiyat ₺" required></div>
+                <div class="col-4"><input class="form-control form-control-sm" type="number" step="0.01" name="birimSatisFiyati" value="{{ all_parts[0].birimFiyat if all_parts else '' }}" placeholder="Birim Fiyat ₺" required></div>
                 <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">+ Parça Ekle</button></div>
             </form>
             {% endif %}

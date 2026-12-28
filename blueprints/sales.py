@@ -21,12 +21,12 @@ def index():
                 am.marka, am.model, am.yil,
                 mu.tc AS musteriTc, mu.ad + N' ' + mu.soyad AS musteriAdSoyad,
                 p.ad + N' ' + p.soyad AS saticiAdSoyad,
-                ISNULL((SELECT SUM(so.tutar) FROM dbo.SatisOdeme so WHERE so.faturaNo = s.faturaNo), 0) AS toplamOdenen
-            FROM dbo.Satis s
-            INNER JOIN dbo.Arac a       ON a.saseno   = s.saseno
-            INNER JOIN dbo.AracModel am ON am.modelId = a.modelId
-            INNER JOIN dbo.Musteri mu   ON mu.tc      = s.musteriTc
-            INNER JOIN dbo.Personel p   ON p.tcno     = s.saticiTcno
+                ISNULL((SELECT SUM(so.tutar) FROM SatisOdeme so WHERE so.faturaNo = s.faturaNo), 0) AS toplamOdenen
+            FROM Satis s
+            INNER JOIN Arac a       ON a.saseno   = s.saseno
+            INNER JOIN AracModel am ON am.modelId = a.modelId
+            INNER JOIN Musteri mu   ON mu.tc      = s.musteriTc
+            INNER JOIN Personel p   ON p.tcno     = s.saticiTcno
             ORDER BY s.satisTarihi DESC
             """
         )
@@ -35,22 +35,22 @@ def index():
         cursor.execute(
             """
             SELECT a.saseno, am.marka, am.model, am.yil, am.listeFiyati, a.renk
-            FROM dbo.Arac a
-            INNER JOIN dbo.AracModel am ON am.modelId = a.modelId
+            FROM Arac a
+            INNER JOIN AracModel am ON am.modelId = a.modelId
             WHERE a.durum IN (N'Stokta', N'Rezerve')
             ORDER BY am.marka, am.model
             """
         )
         available_vehicles = fetch_all_dicts(cursor)
 
-        cursor.execute("SELECT tc, ad, soyad FROM dbo.Musteri ORDER BY ad, soyad")
+        cursor.execute("SELECT tc, ad, soyad FROM Musteri ORDER BY ad, soyad")
         customers = fetch_all_dicts(cursor)
 
         cursor.execute(
             """
             SELECT sd.tcno, p.ad, p.soyad
-            FROM dbo.SaticiDetay sd
-            INNER JOIN dbo.Personel p ON p.tcno = sd.tcno
+            FROM SaticiDetay sd
+            INNER JOIN Personel p ON p.tcno = sd.tcno
             ORDER BY p.ad, p.soyad
             """
         )
@@ -86,7 +86,7 @@ def add_sale():
         # Satis eklenince trg_Satis_AracDurumGuncelle aracın durumunu otomatik 'Satıldı' yapar
         cursor.execute(
             """
-            INSERT INTO dbo.Satis (faturaNo, satisFiyati, saseno, saticiTcno, musteriTc)
+            INSERT INTO Satis (faturaNo, satisFiyati, saseno, saticiTcno, musteriTc)
             VALUES (?, ?, ?, ?, ?)
             """,
             (fatura_no, float(satis_fiyati), saseno, satici_tc, musteri_tc),
@@ -94,7 +94,7 @@ def add_sale():
         if odeme_tutari and float(odeme_tutari) > 0:
             cursor.execute(
                 """
-                INSERT INTO dbo.SatisOdeme (tutar, odemeTuru, faturaNo, personelTcno)
+                INSERT INTO SatisOdeme (tutar, odemeTuru, faturaNo, personelTcno)
                 VALUES (?, ?, ?, ?)
                 """,
                 (float(odeme_tutari), odeme_turu, fatura_no, session.get("tcno")),
@@ -121,7 +121,7 @@ def add_payment(fatura_no):
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO dbo.SatisOdeme (tutar, odemeTuru, faturaNo, personelTcno)
+            INSERT INTO SatisOdeme (tutar, odemeTuru, faturaNo, personelTcno)
             VALUES (?, ?, ?, ?)
             """,
             (float(tutar), odeme_turu, fatura_no, session.get("tcno")),

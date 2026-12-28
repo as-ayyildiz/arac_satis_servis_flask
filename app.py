@@ -44,9 +44,9 @@ def login():
                         k.kullaniciId, k.kullaniciadi, k.sifre, k.aktifMi, k.tcno,
                         p.ad, p.soyad, g.gorev,
                         g.okumaIzni, g.eklemeIzni, g.guncellemeIzni, g.silmeIzni
-                    FROM dbo.KullaniciHesap k
-                    INNER JOIN dbo.Personel p ON p.tcno = k.tcno
-                    INNER JOIN dbo.GorevRol g ON g.gorevId = p.gorevId
+                    FROM KullaniciHesap k
+                    INNER JOIN Personel p ON p.tcno = k.tcno
+                    INNER JOIN GorevRol g ON g.gorevId = p.gorevId
                     WHERE k.kullaniciadi = ?
                     """,
                     (username,),
@@ -95,11 +95,11 @@ def dashboard():
         cursor.execute(
             """
             SELECT
-                (SELECT COUNT(*) FROM dbo.Arac) AS total_vehicles,
-                (SELECT COUNT(*) FROM dbo.Arac WHERE durum = N'Stokta') AS stock_vehicles,
-                (SELECT COUNT(*) FROM dbo.Musteri) AS total_customers,
-                (SELECT COUNT(*) FROM dbo.Satis) AS total_sales,
-                (SELECT COUNT(*) FROM dbo.Servis) AS total_services
+                (SELECT COUNT(*) FROM Arac) AS total_vehicles,
+                (SELECT COUNT(*) FROM Arac WHERE durum = N'Stokta') AS stock_vehicles,
+                (SELECT COUNT(*) FROM Musteri) AS total_customers,
+                (SELECT COUNT(*) FROM Satis) AS total_sales,
+                (SELECT COUNT(*) FROM Servis) AS total_services
             """
         )
         stats = fetch_one_dict(cursor)
@@ -113,10 +113,10 @@ def dashboard():
                     am.marka + N' ' + am.model + N' — ' + mu.ad + N' ' + mu.soyad AS detay,
                     s.satisTarihi AS tarih,
                     N'Tamamlandı' AS durum
-                FROM dbo.Satis s
-                INNER JOIN dbo.Arac a       ON a.saseno   = s.saseno
-                INNER JOIN dbo.AracModel am ON am.modelId = a.modelId
-                INNER JOIN dbo.Musteri mu   ON mu.tc      = s.musteriTc
+                FROM Satis s
+                INNER JOIN Arac a       ON a.saseno   = s.saseno
+                INNER JOIN AracModel am ON am.modelId = a.modelId
+                INNER JOIN Musteri mu   ON mu.tc      = s.musteriTc
                 UNION ALL
                 SELECT
                     'servis' AS tur,
@@ -124,10 +124,10 @@ def dashboard():
                     am.marka + N' ' + am.model + N' — ' + mu.ad + N' ' + mu.soyad AS detay,
                     sv.gelisTarihi AS tarih,
                     CASE WHEN sv.teslimTarihi IS NOT NULL THEN N'Tamamlandı' ELSE N'Devam ediyor' END AS durum
-                FROM dbo.Servis sv
-                INNER JOIN dbo.Arac a       ON a.saseno   = sv.saseno
-                INNER JOIN dbo.AracModel am ON am.modelId = a.modelId
-                INNER JOIN dbo.Musteri mu   ON mu.tc      = sv.musteriTc
+                FROM Servis sv
+                INNER JOIN Arac a       ON a.saseno   = sv.saseno
+                INNER JOIN AracModel am ON am.modelId = a.modelId
+                INNER JOIN Musteri mu   ON mu.tc      = sv.musteriTc
             ) AS birlesik
             ORDER BY tarih DESC
             """

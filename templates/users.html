@@ -50,29 +50,35 @@
     <div class="col-12 col-xl-5">
         <div class="panel-card h-100">
             <div class="panel-heading"><div><h2>Rol Yetkileri (GorevRol)</h2><p>Okuma, Ekleme, Güncelleme, Silme izinleri</p></div></div>
-            <table class="table align-middle app-table mb-0">
-                <thead><tr><th>Rol</th><th>O</th><th>E</th><th>G</th><th>S</th><th></th></tr></thead>
-                <tbody>
-                    {% for r in roles %}
-                    <tr>
-                        <form method="post" action="{{ url_for('admin_ops.update_role_perms', gorev_id=r.gorevId) }}">
+            <div class="table-responsive">
+                <table class="table align-middle app-table mb-0">
+                    <thead><tr><th>Rol</th><th>O</th><th>E</th><th>G</th><th>S</th><th></th></tr></thead>
+                    <tbody>
+                        {% for r in roles %}
+                        {% set fid = "roleForm" ~ r.gorevId %}
+                        <tr>
                             <td><strong>{{ r.gorev }}</strong></td>
-                            <td><input type="checkbox" name="okumaIzni" value="1" {{ 'checked' if r.okumaIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
-                            <td><input type="checkbox" name="eklemeIzni" value="1" {{ 'checked' if r.eklemeIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
-                            <td><input type="checkbox" name="guncellemeIzni" value="1" {{ 'checked' if r.guncellemeIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
-                            <td><input type="checkbox" name="silmeIzni" value="1" {{ 'checked' if r.silmeIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
-                            <td class="text-end">
+                            <td><input class="form-check-input" type="checkbox" form="{{ fid }}" name="okumaIzni" value="1" {{ 'checked' if r.okumaIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
+                            <td><input class="form-check-input" type="checkbox" form="{{ fid }}" name="eklemeIzni" value="1" {{ 'checked' if r.eklemeIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
+                            <td><input class="form-check-input" type="checkbox" form="{{ fid }}" name="guncellemeIzni" value="1" {{ 'checked' if r.guncellemeIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
+                            <td><input class="form-check-input" type="checkbox" form="{{ fid }}" name="silmeIzni" value="1" {{ 'checked' if r.silmeIzni else '' }} {{ 'disabled' if r.gorev|lower == 'admin' else '' }}></td>
+                            <td class="text-end text-nowrap">
                                 {% if r.gorev|lower != 'admin' %}
-                                <button class="btn btn-sm btn-outline-primary" type="submit">Kaydet</button>
+                                <button class="btn btn-sm btn-outline-primary" type="submit" form="{{ fid }}">Kaydet</button>
                                 {% else %}
                                 <span class="small text-muted">Tam Yetki</span>
                                 {% endif %}
                             </td>
-                        </form>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% for r in roles %}
+            {% if r.gorev|lower != 'admin' %}
+            <form id="roleForm{{ r.gorevId }}" method="post" action="{{ url_for('admin_ops.update_role_perms', gorev_id=r.gorevId) }}"></form>
+            {% endif %}
+            {% endfor %}
         </div>
     </div>
 </div>

@@ -1,4 +1,8 @@
-from flask import Blueprint, render_template, request
+from datetime import date, datetime
+from decimal import Decimal
+import pyodbc
+from flask import Blueprint, render_template, request, flash
+
 from auth import login_required, permission_required
 from db import get_connection
 from export_utils import build_excel_response, build_csv_response
@@ -12,6 +16,20 @@ REPORT_TABS = [
     ("servis_gecmisi", "4. Servis Geçmişi"),
     ("stok_durumu", "5. Araç Stok Raporu"),
 ]
+
+
+def _format_cell(val):
+    if val is None:
+        return "-"
+    if isinstance(val, bool):
+        return "Evet" if val else "Hayır"
+    if isinstance(val, datetime):
+        return val.strftime("%d.%m.%Y %H:%M")
+    if isinstance(val, date):
+        return val.strftime("%d.%m.%Y")
+    if isinstance(val, Decimal):
+        return f"{val:,.2f}"
+    return val
 
 
 def _run_report(tab, args):
@@ -73,7 +91,13 @@ def index():
     if tab not in dict(REPORT_TABS):
         tab = "arac_arama"
 
-    headers, rows = _run_report(tab, request.args)
+    try:
+        headers, raw_rows = _run_report(tab, request.args)
+        rows = [[_format_cell(c) for c in r] for r in raw_rows]
+    except pyodbc.Error as exc:
+        flash(f"Rapor çalıştırılamadı: {exc}", "danger")
+        headers, rows = [], []
+
     return render_template(
         "reports.html",
         active_page="reports",

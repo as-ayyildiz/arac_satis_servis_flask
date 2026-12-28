@@ -77,7 +77,7 @@
                         <span class="state-pill warning">{{ v.durum }}</span>
                         {% endif %}
                     </td>
-                    <td class="text-end">
+                    <td class="text-end text-nowrap">
                         {% if can_update %}
                         <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editVehicle{{ loop.index }}">Düzenle</button>
                         {% endif %}
@@ -99,7 +99,7 @@
 {% if archived %}
 <div class="panel-card">
     <div class="panel-heading">
-        <div><h2>Silinen Araçlar Arşivi (Trigger Kaydı)</h2><p>INSTEAD OF DELETE trigger'ı ile otomatik arşivlenen kayıtlar</p></div>
+        <div><h2>Silinen Araçlar Arşivi (Trigger Kaydı)</h2><p>AFTER DELETE trigger'ı ile otomatik arşivlenen kayıtlar</p></div>
         <span class="subtle-tag">Arşiv</span>
     </div>
     <div class="table-responsive">

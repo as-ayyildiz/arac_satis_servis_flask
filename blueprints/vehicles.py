@@ -22,8 +22,8 @@ def index():
             SELECT
                 a.saseno, a.motorNo, a.plaka, a.renk, a.durum, a.modelId,
                 m.marka, m.model, m.yil, m.motor, m.vites, m.listeFiyati
-            FROM dbo.Arac a
-            INNER JOIN dbo.AracModel m ON m.modelId = a.modelId
+            FROM Arac a
+            INNER JOIN AracModel m ON m.modelId = a.modelId
             WHERE (? = '' OR m.marka LIKE N'%' + ? + N'%' OR m.model LIKE N'%' + ? + N'%' OR a.saseno LIKE '%' + ? + '%' OR ISNULL(a.plaka, '') LIKE '%' + ? + '%')
               AND (? = '' OR a.durum = ?)
             ORDER BY m.marka, m.model, a.saseno
@@ -32,15 +32,15 @@ def index():
         )
         vehicles = fetch_all_dicts(cursor)
 
-        cursor.execute("SELECT modelId, marka, model, yil, motor, vites, listeFiyati FROM dbo.AracModel ORDER BY marka, model, yil DESC")
+        cursor.execute("SELECT modelId, marka, model, yil, motor, vites, listeFiyati FROM AracModel ORDER BY marka, model, yil DESC")
         models = fetch_all_dicts(cursor)
 
         cursor.execute(
             """
             SELECT TOP 20 sa.arsivId, sa.saseno, sa.motorNo, sa.plaka, sa.renk, sa.durum, sa.silinmeTarihi, sa.silenKullanici,
                    m.marka, m.model
-            FROM dbo.SilinenArac sa
-            LEFT JOIN dbo.AracModel m ON m.modelId = sa.modelId
+            FROM SilinenArac sa
+            LEFT JOIN AracModel m ON m.modelId = sa.modelId
             ORDER BY sa.silinmeTarihi DESC
             """
         )
@@ -75,7 +75,7 @@ def add_model():
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO dbo.AracModel (marka, model, yil, motor, vites, listeFiyati)
+            INSERT INTO AracModel (marka, model, yil, motor, vites, listeFiyati)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
             (marka, model, int(yil), motor, vites, float(liste_fiyati)),
@@ -106,7 +106,7 @@ def add_vehicle():
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO dbo.Arac (saseno, motorNo, plaka, renk, durum, modelId)
+            INSERT INTO Arac (saseno, motorNo, plaka, renk, durum, modelId)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
             (saseno, motor_no, plaka, renk, durum, int(model_id)),
@@ -136,7 +136,7 @@ def update_vehicle(saseno):
         cursor = conn.cursor()
         cursor.execute(
             """
-            UPDATE dbo.Arac
+            UPDATE Arac
             SET motorNo = ?, plaka = ?, renk = ?, durum = ?, modelId = ?
             WHERE saseno = ?
             """,
@@ -160,7 +160,7 @@ def delete_vehicle(saseno):
     try:
         cursor = conn.cursor()
         set_session_user(cursor, session.get("username"))
-        cursor.execute("DELETE FROM dbo.Arac WHERE saseno = ?", (saseno,))
+        cursor.execute("DELETE FROM Arac WHERE saseno = ?", (saseno,))
         conn.commit()
         flash(f"{saseno} şasi numaralı araç silindi ve SilinenArac tablosuna arşivlendi.", "success")
     except pyodbc.Error as exc:

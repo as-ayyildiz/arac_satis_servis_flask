@@ -41,7 +41,7 @@
                     <td><strong>{{ c.ad }} {{ c.soyad }}</strong></td>
                     <td>{{ c.telefonlar or '-' }}</td>
                     <td>{{ c.adres or '-' }}</td>
-                    <td class="text-end">
+                    <td class="text-end text-nowrap">
                         {% if can_update %}
                         <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editCust{{ loop.index }}">Düzenle</button>
                         {% endif %}
@@ -62,7 +62,7 @@
 
 {% if archived %}
 <div class="panel-card">
-    <div class="panel-heading"><div><h2>Silinen Müşteriler Arşivi</h2><p>INSTEAD OF DELETE trigger'ı ile arşivlenen müşteriler</p></div><span class="subtle-tag">Arşiv</span></div>
+    <div class="panel-heading"><div><h2>Silinen Müşteriler Arşivi</h2><p>AFTER DELETE trigger'ı ile arşivlenen müşteriler</p></div><span class="subtle-tag">Arşiv</span></div>
     <div class="table-responsive">
         <table class="table align-middle app-table mb-0">
             <thead><tr><th>TC</th><th>Ad Soyad</th><th>Adres</th><th>Silen Kullanıcı</th><th>Silinme Tarihi</th></tr></thead>

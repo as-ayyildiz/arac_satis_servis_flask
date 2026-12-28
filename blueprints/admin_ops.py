@@ -29,15 +29,15 @@ def users_index():
             """
             SELECT k.kullaniciId, k.kullaniciadi, k.aktifMi, k.tcno,
                    p.ad, p.soyad, p.maas, g.gorevId, g.gorev
-            FROM dbo.KullaniciHesap k
-            INNER JOIN dbo.Personel p ON p.tcno = k.tcno
-            INNER JOIN dbo.GorevRol g ON g.gorevId = p.gorevId
+            FROM KullaniciHesap k
+            INNER JOIN Personel p ON p.tcno = k.tcno
+            INNER JOIN GorevRol g ON g.gorevId = p.gorevId
             ORDER BY g.gorevId, p.ad
             """
         )
         users = fetch_all_dicts(cursor)
 
-        cursor.execute("SELECT gorevId, gorev, okumaIzni, eklemeIzni, guncellemeIzni, silmeIzni FROM dbo.GorevRol ORDER BY gorevId")
+        cursor.execute("SELECT gorevId, gorev, okumaIzni, eklemeIzni, guncellemeIzni, silmeIzni FROM GorevRol ORDER BY gorevId")
         roles = fetch_all_dicts(cursor)
     finally:
         conn.close()
@@ -69,27 +69,27 @@ def add_user():
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("SELECT gorev FROM dbo.GorevRol WHERE gorevId = ?", (gorev_id,))
+        cursor.execute("SELECT gorev FROM GorevRol WHERE gorevId = ?", (gorev_id,))
         role_row = cursor.fetchone()
         role_name = role_row[0].lower() if role_row else ""
 
         cursor.execute(
             """
-            INSERT INTO dbo.Personel (tcno, ad, soyad, maas, adres, gorevId, yoneticiTcno)
+            INSERT INTO Personel (tcno, ad, soyad, maas, adres, gorevId, yoneticiTcno)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (tcno, ad, soyad, float(maas), adres, gorev_id, session.get("tcno")),
         )
         if telno:
-            cursor.execute("INSERT INTO dbo.PersonelTelefon (tcno, telno) VALUES (?, ?)", (tcno, telno))
+            cursor.execute("INSERT INTO PersonelTelefon (tcno, telno) VALUES (?, ?)", (tcno, telno))
 
         if "satış" in role_name or "satis" in role_name:
-            cursor.execute("INSERT INTO dbo.SaticiDetay (tcno, kotabilgileri, primucreti) VALUES (?, ?, 5000)", (tcno, kota))
+            cursor.execute("INSERT INTO SaticiDetay (tcno, kotabilgileri, primucreti) VALUES (?, ?, 5000)", (tcno, kota))
         elif "teknisyen" in role_name:
-            cursor.execute("INSERT INTO dbo.TeknisyenDetay (tcno, uzmanlikAlani) VALUES (?, ?)", (tcno, uzmanlik))
+            cursor.execute("INSERT INTO TeknisyenDetay (tcno, uzmanlikAlani) VALUES (?, ?)", (tcno, uzmanlik))
 
         cursor.execute(
-            "INSERT INTO dbo.KullaniciHesap (kullaniciadi, sifre, aktifMi, tcno) VALUES (?, ?, 1, ?)",
+            "INSERT INTO KullaniciHesap (kullaniciadi, sifre, aktifMi, tcno) VALUES (?, ?, 1, ?)",
             (kullaniciadi, hashed, tcno),
         )
         conn.commit()
@@ -113,7 +113,7 @@ def toggle_user(kullanici_id):
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("UPDATE dbo.KullaniciHesap SET aktifMi = CASE WHEN aktifMi = 1 THEN 0 ELSE 1 END WHERE kullaniciId = ?", (kullanici_id,))
+        cursor.execute("UPDATE KullaniciHesap SET aktifMi = CASE WHEN aktifMi = 1 THEN 0 ELSE 1 END WHERE kullaniciId = ?", (kullanici_id,))
         conn.commit()
         flash("Kullanıcı hesap durumu güncellendi.", "success")
     except pyodbc.Error as exc:
@@ -131,7 +131,7 @@ def update_role_perms(gorev_id):
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("SELECT gorev FROM dbo.GorevRol WHERE gorevId = ?", (gorev_id,))
+        cursor.execute("SELECT gorev FROM GorevRol WHERE gorevId = ?", (gorev_id,))
         row = cursor.fetchone()
         if row and row[0].strip().lower() == "admin":
             flash("Admin rolü her zaman tüm yetkilere sahip olmalıdır.", "info")
@@ -144,7 +144,7 @@ def update_role_perms(gorev_id):
 
         cursor.execute(
             """
-            UPDATE dbo.GorevRol
+            UPDATE GorevRol
             SET okumaIzni = ?, eklemeIzni = ?, guncellemeIzni = ?, silmeIzni = ?
             WHERE gorevId = ?
             """,
@@ -166,15 +166,15 @@ def update_role_perms(gorev_id):
 
 EXPORT_TABLES = {
     "araclar": (
-        "SELECT a.saseno, a.motorNo, a.plaka, m.marka, m.model, m.yil, a.renk, a.durum, m.listeFiyati FROM dbo.Arac a INNER JOIN dbo.AracModel m ON m.modelId = a.modelId ORDER BY m.marka",
+        "SELECT a.saseno, a.motorNo, a.plaka, m.marka, m.model, m.yil, a.renk, a.durum, m.listeFiyati FROM Arac a INNER JOIN AracModel m ON m.modelId = a.modelId ORDER BY m.marka",
         ["Şasi No", "Motor No", "Plaka", "Marka", "Model", "Yıl", "Renk", "Durum", "Liste Fiyatı"],
     ),
     "musteriler": (
-        "SELECT m.tc, m.ad, m.soyad, m.adres, ISNULL(STRING_AGG(mt.telno, ', '), '') AS tel FROM dbo.Musteri m LEFT JOIN dbo.MusteriTelefon mt ON mt.tc = m.tc GROUP BY m.tc, m.ad, m.soyad, m.adres",
+        "SELECT m.tc, m.ad, m.soyad, m.adres, ISNULL(STRING_AGG(mt.telno, ', '), '') AS tel FROM Musteri m LEFT JOIN MusteriTelefon mt ON mt.tc = m.tc GROUP BY m.tc, m.ad, m.soyad, m.adres",
         ["TC", "Ad", "Soyad", "Adres", "Telefonlar"],
     ),
     "yedek_parca": (
-        "SELECT parcaKodu, parcaAdi, stokAdedi, birimFiyat FROM dbo.YedekParca ORDER BY parcaAdi",
+        "SELECT parcaKodu, parcaAdi, stokAdedi, birimFiyat FROM YedekParca ORDER BY parcaAdi",
         ["Parça Kodu", "Parça Adı", "Stok Adedi", "Birim Fiyat"],
     ),
 }
@@ -232,17 +232,17 @@ def import_data():
                 tc, ad, soyad = row[0].strip(), row[1].strip(), row[2].strip()
                 adres = row[3].strip() if len(row) > 3 and row[3].strip() else None
                 tel = row[4].strip() if len(row) > 4 else ""
-                cursor.execute("INSERT INTO dbo.Musteri (tc, ad, soyad, adres) VALUES (?, ?, ?, ?)", (tc, ad, soyad, adres))
+                cursor.execute("INSERT INTO Musteri (tc, ad, soyad, adres) VALUES (?, ?, ?, ?)", (tc, ad, soyad, adres))
                 if tel:
-                    cursor.execute("INSERT INTO dbo.MusteriTelefon (tc, telno) VALUES (?, ?)", (tc, tel))
+                    cursor.execute("INSERT INTO MusteriTelefon (tc, telno) VALUES (?, ?)", (tc, tel))
                 inserted += 1
             elif target == "yedek_parca" and len(row) >= 4:
                 kod, ad, stok, fiyat = row[0].strip().upper(), row[1].strip(), int(float(row[2])), float(row[3].replace(",", "."))
-                cursor.execute("INSERT INTO dbo.YedekParca (parcaKodu, parcaAdi, stokAdedi, birimFiyat) VALUES (?, ?, ?, ?)", (kod, ad, stok, fiyat))
+                cursor.execute("INSERT INTO YedekParca (parcaKodu, parcaAdi, stokAdedi, birimFiyat) VALUES (?, ?, ?, ?)", (kod, ad, stok, fiyat))
                 inserted += 1
             elif target == "arac_model" and len(row) >= 6:
                 marka, model, yil, motor, vites, fiyat = row[0].strip(), row[1].strip(), int(float(row[2])), row[3].strip(), row[4].strip(), float(row[5].replace(",", "."))
-                cursor.execute("INSERT INTO dbo.AracModel (marka, model, yil, motor, vites, listeFiyati) VALUES (?, ?, ?, ?, ?, ?)", (marka, model, yil, motor, vites, fiyat))
+                cursor.execute("INSERT INTO AracModel (marka, model, yil, motor, vites, listeFiyati) VALUES (?, ?, ?, ?, ?, ?)", (marka, model, yil, motor, vites, fiyat))
                 inserted += 1
         conn.commit()
         flash(f"{inserted} kayıt SQL Server veritabanına başarıyla eklendi.", "success")

@@ -14,10 +14,10 @@ def index():
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("SELECT parcaId, parcaKodu, parcaAdi, stokAdedi, birimFiyat FROM dbo.YedekParca ORDER BY parcaAdi")
+        cursor.execute("SELECT parcaId, parcaKodu, parcaAdi, stokAdedi, birimFiyat FROM YedekParca ORDER BY parcaAdi")
         parts = fetch_all_dicts(cursor)
 
-        cursor.execute("SELECT hizmetId, hizmetAdi, standartUcret FROM dbo.Hizmet ORDER BY hizmetAdi")
+        cursor.execute("SELECT hizmetId, hizmetAdi, standartUcret FROM Hizmet ORDER BY hizmetAdi")
         services = fetch_all_dicts(cursor)
     finally:
         conn.close()
@@ -38,7 +38,7 @@ def add_part():
     try:
         cursor = conn.cursor()
         cursor.execute(
-            "INSERT INTO dbo.YedekParca (parcaKodu, parcaAdi, stokAdedi, birimFiyat) VALUES (?, ?, ?, ?)",
+            "INSERT INTO YedekParca (parcaKodu, parcaAdi, stokAdedi, birimFiyat) VALUES (?, ?, ?, ?)",
             (kod, ad, int(stok), float(fiyat)),
         )
         conn.commit()
@@ -62,7 +62,7 @@ def update_part(parca_id):
     try:
         cursor = conn.cursor()
         cursor.execute(
-            "UPDATE dbo.YedekParca SET stokAdedi = ?, birimFiyat = ? WHERE parcaId = ?",
+            "UPDATE YedekParca SET stokAdedi = ?, birimFiyat = ? WHERE parcaId = ?",
             (int(stok), float(fiyat), parca_id),
         )
         conn.commit()
@@ -85,7 +85,7 @@ def add_hizmet():
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("INSERT INTO dbo.Hizmet (hizmetAdi, standartUcret) VALUES (?, ?)", (ad, float(ucret)))
+        cursor.execute("INSERT INTO Hizmet (hizmetAdi, standartUcret) VALUES (?, ?)", (ad, float(ucret)))
         conn.commit()
         flash("Yeni servis hizmeti eklendi.", "success")
     except (pyodbc.Error, ValueError) as exc:
