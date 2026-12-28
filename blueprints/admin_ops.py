@@ -14,10 +14,6 @@ from export_utils import build_excel_response, build_csv_response
 admin_bp = Blueprint("admin_ops", __name__)
 
 
-# ============================================================================
-# 1. KULLANICI YÖNETİMİ VE YETKİLENDİRME (/users) - Sadece Admin
-# ============================================================================
-
 @admin_bp.route("/users")
 @login_required
 @admin_required
@@ -160,10 +156,6 @@ def update_role_perms(gorev_id):
     return redirect(url_for("admin_ops.users_index"))
 
 
-# ============================================================================
-# 2. VERİ İÇE / DIŞA AKTARMA (/data)
-# ============================================================================
-
 EXPORT_TABLES = {
     "araclar": (
         "SELECT a.saseno, a.motorNo, a.plaka, m.marka, m.model, m.yil, a.renk, a.durum, m.listeFiyati FROM Arac a INNER JOIN AracModel m ON m.modelId = a.modelId ORDER BY m.marka",
@@ -276,10 +268,6 @@ def export_data(table_key, fmt):
     return build_csv_response(headers, rows, f"{table_key}.csv")
 
 
-# ============================================================================
-# 3. VERİTABANI YEDEKLEME VE GERİ YÜKLEME (/backup) - Sadece Admin
-# ============================================================================
-
 def _get_backup_dir(cursor):
     cursor.execute("SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS NVARCHAR(400))")
     path = cursor.fetchone()[0]
@@ -327,6 +315,8 @@ def create_backup():
             "BACKUP DATABASE [AracSatisServisDB] TO DISK = ? WITH FORMAT, INIT, NAME = N'AracSatisServisDB Tam Yedek';",
             (bak_path,),
         )
+        while cursor.nextset():
+            pass
         flash(f"Veritabanı yedeği alındı: {bak_path}", "success")
     except pyodbc.Error as exc:
         flash(f"Yedekleme hatası: {exc}", "danger")
@@ -348,10 +338,16 @@ def restore_backup():
     try:
         cursor = conn.cursor()
         cursor.execute("ALTER DATABASE [AracSatisServisDB] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;")
+        while cursor.nextset():
+            pass
         try:
             cursor.execute("RESTORE DATABASE [AracSatisServisDB] FROM DISK = ? WITH REPLACE;", (bak_path,))
+            while cursor.nextset():
+                pass
         finally:
             cursor.execute("ALTER DATABASE [AracSatisServisDB] SET MULTI_USER;")
+            while cursor.nextset():
+                pass
         flash(f"Veritabanı şu yedekten başarıyla geri yüklendi: {bak_path}", "success")
     except pyodbc.Error as exc:
         flash(f"Geri yükleme hatası: {exc}", "danger")

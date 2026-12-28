@@ -34,8 +34,7 @@ BEGIN
 END;
 GO
 
--- TRIGGER 2 (AFTER INSERT): Serviste parça kullanıldığında YedekParca stoğundan düşer.
--- Stok 0'ın altına düşerse tablodaki CHECK (stokAdedi >= 0) kısıtı işlemi otomatik engeller.
+-- TRIGGER 2 (INSTEAD OF INSERT): Serviste parça kullanıldığında stok kontrolü yapar, yeterliyse ekleyip stoktan düşer.
 CREATE TRIGGER trg_ServisParca_StokKontrol
 ON ServisParcaDetay
 INSTEAD OF INSERT
@@ -76,7 +75,7 @@ BEGIN
 END;
 GO
 
--- TRIGGER 3 (INSTEAD OF DELETE): Araç silinirken önce SilinenArac tablosuna arşivler, sonra siler.
+-- TRIGGER 3 (AFTER DELETE): Araç silindikten sonra SilinenArac tablosuna arşivler.
 ALTER TRIGGER trg_Arac_AfterDelete_Arsivle
 ON Arac
 AFTER DELETE
@@ -110,8 +109,7 @@ BEGIN
 END;
 GO
 
--- TRIGGER 4 (INSTEAD OF DELETE): Müşteri silinirken önce SilinenMusteri tablosuna arşivler,
--- ardından telefonlarını ve müşteri kaydını siler.
+-- TRIGGER 4 (AFTER DELETE): Müşteri silindikten sonra SilinenMusteri tablosuna arşivler.
 ALTER TRIGGER trg_Musteri_AfterDelete_Arsivle
 ON Musteri
 AFTER DELETE

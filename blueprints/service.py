@@ -228,7 +228,7 @@ def add_part(servis_id):
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        # ServisParcaDetay eklenince trg_ServisParcaDetay_StokGuncelle stok düşer / kontrol eder
+        # ServisParcaDetay eklenince trg_ServisParca_StokKontrol stok kontrolü ve düşümü yapar
         cursor.execute(
             """
             INSERT INTO ServisParcaDetay (servisId, parcaId, birimSatisFiyati, adet)
