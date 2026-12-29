@@ -146,7 +146,7 @@ GO
    ============================================================================ */
 
 -- RAPOR 1: Araç marka ve modele göre arama
-CREATE PROCEDURE dbo.sp_Rapor_AracMarkaModelAra
+CREATE PROCEDURE sp_Rapor_AracMarkaModelAra
     @Marka NVARCHAR(50) = NULL,
     @Model NVARCHAR(60) = NULL,
     @Durum NVARCHAR(20) = NULL
@@ -166,8 +166,8 @@ BEGIN
         Arac.renk,
         AracModel.listeFiyati,
         Arac.durum
-    FROM dbo.Arac
-    INNER JOIN dbo.AracModel ON AracModel.modelId = Arac.modelId
+    FROM Arac
+    INNER JOIN AracModel ON AracModel.modelId = Arac.modelId
     WHERE (@Marka IS NULL OR AracModel.marka LIKE N'%' + @Marka + N'%')
       AND (@Model IS NULL OR AracModel.model LIKE N'%' + @Model + N'%')
       AND (@Durum IS NULL OR @Durum = N'' OR Arac.durum = @Durum)
@@ -176,7 +176,7 @@ END;
 GO
 
 -- RAPOR 2: Müşteri adına ve soyadına göre arama
-CREATE PROCEDURE dbo.sp_Rapor_MusteriAra
+CREATE PROCEDURE sp_Rapor_MusteriAra
     @Ad    NVARCHAR(50) = NULL,
     @Soyad NVARCHAR(50) = NULL,
     @Tc    CHAR(11)     = NULL
@@ -190,10 +190,10 @@ BEGIN
         Musteri.soyad,
         Musteri.adres,
         STRING_AGG(MusteriTelefon.telno, ', ') AS telefonlar,
-        (SELECT COUNT(*) FROM dbo.Satis WHERE Satis.musteriTc = Musteri.tc) AS satisSayisi,
-        (SELECT COUNT(*) FROM dbo.Servis WHERE Servis.musteriTc = Musteri.tc) AS servisSayisi
-    FROM dbo.Musteri
-    LEFT JOIN dbo.MusteriTelefon ON MusteriTelefon.tc = Musteri.tc
+        (SELECT COUNT(*) FROM Satis WHERE Satis.musteriTc = Musteri.tc) AS satisSayisi,
+        (SELECT COUNT(*) FROM Servis WHERE Servis.musteriTc = Musteri.tc) AS servisSayisi
+    FROM Musteri
+    LEFT JOIN MusteriTelefon ON MusteriTelefon.tc = Musteri.tc
     WHERE (@Ad    IS NULL OR Musteri.ad    LIKE N'%' + @Ad + N'%')
       AND (@Soyad IS NULL OR Musteri.soyad LIKE N'%' + @Soyad + N'%')
       AND (@Tc    IS NULL OR Musteri.tc    = @Tc)
@@ -203,7 +203,7 @@ END;
 GO
 
 -- RAPOR 3: Tarih aralığına göre satış raporu
-CREATE PROCEDURE dbo.sp_Rapor_TarihAraligiSatis
+CREATE PROCEDURE sp_Rapor_TarihAraligiSatis
     @BaslangicTarihi DATE = NULL,
     @BitisTarihi     DATE = NULL
 AS
@@ -222,14 +222,14 @@ BEGIN
         Personel.ad + N' ' + Personel.soyad AS saticiAdSoyad,
         Satis.satisFiyati,
         ISNULL(odeme.toplamOdenen, 0) AS toplamOdenen
-    FROM dbo.Satis
-    INNER JOIN dbo.Arac      ON Arac.saseno       = Satis.saseno
-    INNER JOIN dbo.AracModel ON AracModel.modelId = Arac.modelId
-    INNER JOIN dbo.Musteri   ON Musteri.tc        = Satis.musteriTc
-    INNER JOIN dbo.Personel  ON Personel.tcno     = Satis.saticiTcno
+    FROM Satis
+    INNER JOIN Arac      ON Arac.saseno       = Satis.saseno
+    INNER JOIN AracModel ON AracModel.modelId = Arac.modelId
+    INNER JOIN Musteri   ON Musteri.tc        = Satis.musteriTc
+    INNER JOIN Personel  ON Personel.tcno     = Satis.saticiTcno
     OUTER APPLY (
         SELECT SUM(SatisOdeme.tutar) AS toplamOdenen
-        FROM dbo.SatisOdeme
+        FROM SatisOdeme
         WHERE SatisOdeme.faturaNo = Satis.faturaNo
     ) AS odeme
     WHERE (@BaslangicTarihi IS NULL OR CAST(Satis.satisTarihi AS DATE) >= @BaslangicTarihi)
@@ -239,7 +239,7 @@ END;
 GO
 
 -- RAPOR 4: Servis geçmişi raporu
-CREATE PROCEDURE dbo.sp_Rapor_ServisGecmisi
+CREATE PROCEDURE sp_Rapor_ServisGecmisi
     @Plaka     NVARCHAR(15) = NULL,
     @Saseno    VARCHAR(20)  = NULL,
     @MusteriTc CHAR(11)     = NULL
@@ -263,24 +263,24 @@ BEGIN
         ISNULL(parca.parcaToplam, 0) AS parcaTutari,
         ISNULL(hizmet.hizmetToplam, 0) + ISNULL(parca.parcaToplam, 0) AS toplamServisUcreti,
         ISNULL(odeme.odenenToplam, 0) AS odenenTutar
-    FROM dbo.Servis
-    INNER JOIN dbo.Arac      ON Arac.saseno       = Servis.saseno
-    INNER JOIN dbo.AracModel ON AracModel.modelId = Arac.modelId
-    INNER JOIN dbo.Musteri   ON Musteri.tc        = Servis.musteriTc
-    INNER JOIN dbo.Personel  ON Personel.tcno     = Servis.kabulEdenTcno
+    FROM Servis
+    INNER JOIN Arac      ON Arac.saseno       = Servis.saseno
+    INNER JOIN AracModel ON AracModel.modelId = Arac.modelId
+    INNER JOIN Musteri   ON Musteri.tc        = Servis.musteriTc
+    INNER JOIN Personel  ON Personel.tcno     = Servis.kabulEdenTcno
     OUTER APPLY (
         SELECT SUM(ServisHizmetDetay.uygulananUcret) AS hizmetToplam
-        FROM dbo.ServisHizmetDetay
+        FROM ServisHizmetDetay
         WHERE ServisHizmetDetay.servisId = Servis.servisId
     ) AS hizmet
     OUTER APPLY (
         SELECT SUM(ServisParcaDetay.birimSatisFiyati * ServisParcaDetay.adet) AS parcaToplam
-        FROM dbo.ServisParcaDetay
+        FROM ServisParcaDetay
         WHERE ServisParcaDetay.servisId = Servis.servisId
     ) AS parca
     OUTER APPLY (
         SELECT SUM(ServisOdeme.tutar) AS odenenToplam
-        FROM dbo.ServisOdeme
+        FROM ServisOdeme
         WHERE ServisOdeme.servisId = Servis.servisId
     ) AS odeme
     WHERE (@Plaka     IS NULL OR Arac.plaka       LIKE N'%' + @Plaka + N'%')
@@ -291,7 +291,7 @@ END;
 GO
 
 -- RAPOR 5: Araç stok raporu (model bazlı özet)
-CREATE PROCEDURE dbo.sp_Rapor_AracStokDurumu
+CREATE PROCEDURE sp_Rapor_AracStokDurumu
     @Marka NVARCHAR(50) = NULL
 AS
 BEGIN
@@ -309,8 +309,8 @@ BEGIN
         SUM(CASE WHEN Arac.durum = N'Rezerve'  THEN 1 ELSE 0 END) AS rezerveAdet,
         SUM(CASE WHEN Arac.durum = N'Satıldı'  THEN 1 ELSE 0 END) AS satilanAdet,
         SUM(CASE WHEN Arac.durum = N'Serviste' THEN 1 ELSE 0 END) AS servisteAdet
-    FROM dbo.AracModel
-    LEFT JOIN dbo.Arac ON Arac.modelId = AracModel.modelId
+    FROM AracModel
+    LEFT JOIN Arac ON Arac.modelId = AracModel.modelId
     WHERE (@Marka IS NULL OR AracModel.marka LIKE N'%' + @Marka + N'%')
     GROUP BY AracModel.modelId, AracModel.marka, AracModel.model, AracModel.yil, AracModel.vites, AracModel.listeFiyati
     ORDER BY AracModel.marka, AracModel.model, AracModel.yil DESC;

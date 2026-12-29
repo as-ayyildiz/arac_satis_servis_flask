@@ -46,27 +46,27 @@ def _run_report(tab, args):
 
     queries = {
         "arac_arama": (
-            "EXEC dbo.sp_Rapor_AracMarkaModelAra @Marka=?, @Model=?, @Durum=?",
+            "EXEC sp_Rapor_AracMarkaModelAra @Marka=?, @Model=?, @Durum=?",
             (marka, model, durum),
             ["Şasi No", "Motor No", "Plaka", "Marka", "Model", "Yıl", "Motor", "Vites", "Renk", "Liste Fiyatı", "Durum"],
         ),
         "musteri_arama": (
-            "EXEC dbo.sp_Rapor_MusteriAra @Ad=?, @Soyad=?, @Tc=?",
+            "EXEC sp_Rapor_MusteriAra @Ad=?, @Soyad=?, @Tc=?",
             (ad, soyad, tc),
             ["TC Kimlik", "Ad", "Soyad", "Adres", "Telefonlar", "Satış Adedi", "Servis Adedi"],
         ),
         "satis_tarih": (
-            "EXEC dbo.sp_Rapor_TarihAraligiSatis @BaslangicTarihi=?, @BitisTarihi=?",
+            "EXEC sp_Rapor_TarihAraligiSatis @BaslangicTarihi=?, @BitisTarihi=?",
             (baslangic, bitis),
             ["Fatura No", "Satış Tarihi", "Marka", "Model", "Yıl", "Şasi No", "Müşteri TC", "Müşteri", "Satıcı", "Satış Fiyatı", "Ödenen"],
         ),
         "servis_gecmisi": (
-            "EXEC dbo.sp_Rapor_ServisGecmisi @Plaka=?, @Saseno=?, @MusteriTc=?",
+            "EXEC sp_Rapor_ServisGecmisi @Plaka=?, @Saseno=?, @MusteriTc=?",
             (plaka, saseno, tc),
             ["Servis #", "Geliş", "Teslim", "Şasi No", "Plaka", "Model", "Müşteri", "Kabul Eden", "KM", "Garanti", "Şikâyet", "Hizmet ₺", "Parça ₺", "Toplam ₺", "Ödenen ₺"],
         ),
         "stok_durumu": (
-            "EXEC dbo.sp_Rapor_AracStokDurumu @Marka=?",
+            "EXEC sp_Rapor_AracStokDurumu @Marka=?",
             (marka,),
             ["Model ID", "Marka", "Model", "Yıl", "Vites", "Liste Fiyatı", "Toplam", "Stokta", "Rezerve", "Satılan", "Serviste"],
         ),

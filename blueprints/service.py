@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 import pyodbc
 
-from auth import login_required, permission_required
+from auth import login_required, permission_required, role_required
 from db import get_connection, fetch_all_dicts, fetch_one_dict
 
 service_bp = Blueprint("service", __name__, url_prefix="/service")
@@ -9,6 +9,7 @@ service_bp = Blueprint("service", __name__, url_prefix="/service")
 
 @service_bp.route("/")
 @login_required
+@role_required("Servis Danışmanı", "Teknisyen")
 @permission_required("read")
 def index():
     conn = get_connection()
@@ -38,6 +39,7 @@ def index():
             SELECT a.saseno, a.plaka, am.marka, am.model
             FROM Arac a
             INNER JOIN AracModel am ON am.modelId = a.modelId
+            WHERE a.durum IN (N'Satıldı', N'Serviste')
             ORDER BY am.marka, am.model
             """
         )
@@ -59,6 +61,7 @@ def index():
 
 @service_bp.route("/add", methods=["POST"])
 @login_required
+@role_required("Servis Danışmanı", "Teknisyen")
 @permission_required("create")
 def add_service():
     saseno = request.form.get("saseno", "").strip()
@@ -71,6 +74,12 @@ def add_service():
     conn = get_connection()
     try:
         cursor = conn.cursor()
+        cursor.execute("SELECT durum FROM Arac WHERE saseno = ?", (saseno,))
+        row = cursor.fetchone()
+        if not row or row[0] not in ("Satıldı", "Serviste"):
+            flash("Yalnızca satılmış araçlar için servis kabulü açılabilir.", "warning")
+            return redirect(url_for("service.index"))
+
         cursor.execute(
             """
             INSERT INTO Servis
@@ -91,6 +100,7 @@ def add_service():
 
 @service_bp.route("/<int:servis_id>")
 @login_required
+@role_required("Servis Danışmanı", "Teknisyen")
 @permission_required("read")
 def detail(servis_id):
     conn = get_connection()
@@ -191,6 +201,7 @@ def detail(servis_id):
 
 @service_bp.route("/<int:servis_id>/add-hizmet", methods=["POST"])
 @login_required
+@role_required("Servis Danışmanı", "Teknisyen")
 @permission_required("create")
 def add_hizmet(servis_id):
     hizmet_id = request.form.get("hizmetId", "").strip()
@@ -219,6 +230,7 @@ def add_hizmet(servis_id):
 
 @service_bp.route("/<int:servis_id>/add-part", methods=["POST"])
 @login_required
+@role_required("Servis Danışmanı", "Teknisyen")
 @permission_required("create")
 def add_part(servis_id):
     parca_id = request.form.get("parcaId", "").strip()
@@ -248,6 +260,7 @@ def add_part(servis_id):
 
 @service_bp.route("/<int:servis_id>/payment", methods=["POST"])
 @login_required
+@role_required("Servis Danışmanı", "Teknisyen")
 @permission_required("create")
 def add_payment(servis_id):
     tutar = request.form.get("tutar", "").strip()
@@ -275,6 +288,7 @@ def add_payment(servis_id):
 
 @service_bp.route("/<int:servis_id>/deliver", methods=["POST"])
 @login_required
+@role_required("Servis Danışmanı", "Teknisyen")
 @permission_required("update")
 def deliver(servis_id):
     conn = get_connection()

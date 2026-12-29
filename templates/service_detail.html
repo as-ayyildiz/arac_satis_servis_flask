@@ -104,9 +104,10 @@
                     {% endfor %}
                 </tbody>
             </table>
-            {% if can_create %}
-            <form class="row g-2 mt-2" method="post" action="{{ url_for('service.add_payment', servis_id=srv.servisId) }}">
-                <div class="col-md-3"><input class="form-control form-control-sm" type="number" step="0.01" name="tutar" placeholder="Tutar ₺" required></div>
+            {% set kalan = total_cost - total_paid %}
+            {% if can_create and kalan > 0 %}
+            <form class="row g-2 mt-2 align-items-center" method="post" action="{{ url_for('service.add_payment', servis_id=srv.servisId) }}">
+                <input type="hidden" name="tutar" value="{{ '%.2f'|format(kalan) }}">
                 <div class="col-md-3">
                     <select class="form-select form-select-sm" name="odemeTuru">
                         <option value="Nakit">Nakit</option>
@@ -114,8 +115,10 @@
                         <option value="Havale/EFT">Havale/EFT</option>
                     </select>
                 </div>
-                <div class="col-md-3"><button class="btn btn-outline-primary btn-sm" type="submit">+ Ödeme Kaydet</button></div>
+                <div class="col-md-4"><button class="btn btn-primary btn-sm" type="submit">✓ Ödemeyi Al ({{ "{:,.2f}".format(kalan) }} ₺)</button></div>
             </form>
+            {% elif total_cost > 0 and kalan <= 0 %}
+            <div class="mt-2"><span class="state-pill success">✓ Ödemesi Tamamlandı</span></div>
             {% endif %}
         </div>
     </div>

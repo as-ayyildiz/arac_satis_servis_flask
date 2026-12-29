@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 :root {
     --navy: #17243a;
     --navy-2: #21334f;
@@ -10,7 +8,7 @@
     --line: #e8edf3;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: Inter, Arial, sans-serif; color: var(--text); background: var(--bg); }
+body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; color: var(--text); background: var(--bg); }
 .app-shell { min-height: 100vh; }
 .sidebar { width: 258px; background: var(--navy); color: #dce5f1; position: fixed; inset: 0 auto 0 0; z-index: 20; display: flex; flex-direction: column; padding: 22px 15px 16px; overflow-y: auto; transition: transform .25s ease; }
 .brand { display: flex; align-items: center; gap: 11px; color: white; text-decoration: none; padding: 4px 11px 20px; }

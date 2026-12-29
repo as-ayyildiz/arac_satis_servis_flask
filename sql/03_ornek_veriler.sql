@@ -2,8 +2,9 @@
    SIFIR ARAÇ SATIŞ VE SERVİS TAKİP SİSTEMİ
    03 - Örnek Başlangıç Verileri (Test ve İlk Giriş İçin)
    Not: KullaniciHesap.sifre değerleri Flask Werkzeug (scrypt) hash'idir.
-        - admin  şifresi: admin123
-        - satis1 şifresi: 123456
+        - admin   şifresi: admin123
+        - satis1  şifresi: 123456
+        - servis1 şifresi: 123456
    ============================================================================ */
 
 USE AracSatisServisDB;
@@ -38,8 +39,9 @@ GO
 -- 3. Kullanıcı Hesapları (Hashli Parolalar)
 INSERT INTO KullaniciHesap (kullaniciadi, sifre, aktifMi, tcno)
 VALUES
-    (N'admin',  N'scrypt:32768:8:1$PyxnOcOxtnW7u9L8$bb6add9fcdef2c8bf61118f215a59d071766bea54d3192e47a9757890b714373e32a2eb1f65dad3a21ca9c55fa3f98505d65f5b70bda816cb7f658bb66ad0917', 1, '10000000001'),
-    (N'satis1', N'scrypt:32768:8:1$vehL6XLNDkTy9lEe$47098cc000e06d2bd683343e716f8310c83014c443aad9aab524bd26293d77072aab06bb9e4536189d8afadc96b6e2b2ee1acdb07e9f7e1ed6843e0422111acc', 1, '10000000002');
+    (N'admin',   N'scrypt:32768:8:1$PyxnOcOxtnW7u9L8$bb6add9fcdef2c8bf61118f215a59d071766bea54d3192e47a9757890b714373e32a2eb1f65dad3a21ca9c55fa3f98505d65f5b70bda816cb7f658bb66ad0917', 1, '10000000001'),
+    (N'satis1',  N'scrypt:32768:8:1$vehL6XLNDkTy9lEe$47098cc000e06d2bd683343e716f8310c83014c443aad9aab524bd26293d77072aab06bb9e4536189d8afadc96b6e2b2ee1acdb07e9f7e1ed6843e0422111acc', 1, '10000000002'),
+    (N'servis1', N'scrypt:32768:8:1$vehL6XLNDkTy9lEe$47098cc000e06d2bd683343e716f8310c83014c443aad9aab524bd26293d77072aab06bb9e4536189d8afadc96b6e2b2ee1acdb07e9f7e1ed6843e0422111acc', 1, '10000000003');
 GO
 
 -- 4. Satıcı ve Teknisyen Alt Türleri

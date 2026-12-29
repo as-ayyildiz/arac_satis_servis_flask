@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 import pyodbc
 
-from auth import login_required, permission_required
+from auth import login_required, permission_required, role_required
 from db import get_connection, fetch_all_dicts
 
 inventory_bp = Blueprint("inventory", __name__, url_prefix="/inventory")
@@ -9,6 +9,7 @@ inventory_bp = Blueprint("inventory", __name__, url_prefix="/inventory")
 
 @inventory_bp.route("/")
 @login_required
+@role_required("Servis Danışmanı", "Teknisyen")
 @permission_required("read")
 def index():
     conn = get_connection()
@@ -27,6 +28,7 @@ def index():
 
 @inventory_bp.route("/part/add", methods=["POST"])
 @login_required
+@role_required("Servis Danışmanı", "Teknisyen")
 @permission_required("create")
 def add_part():
     kod = request.form.get("parcaKodu", "").strip().upper()
@@ -53,6 +55,7 @@ def add_part():
 
 @inventory_bp.route("/part/update/<int:parca_id>", methods=["POST"])
 @login_required
+@role_required("Servis Danışmanı", "Teknisyen")
 @permission_required("update")
 def update_part(parca_id):
     stok = request.form.get("stokAdedi", "0").strip()
@@ -77,6 +80,7 @@ def update_part(parca_id):
 
 @inventory_bp.route("/hizmet/add", methods=["POST"])
 @login_required
+@role_required("Servis Danışmanı", "Teknisyen")
 @permission_required("create")
 def add_hizmet():
     ad = request.form.get("hizmetAdi", "").strip()

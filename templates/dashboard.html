@@ -80,9 +80,15 @@
         <div class="panel-card h-100">
             <div class="panel-heading"><div><h2>Hızlı erişim</h2><p>Sık kullanılan modüller</p></div></div>
             <div class="quick-links">
+                {% set role_lower = session.get('role', '')|lower %}
+                {% set is_admin = session.get('is_admin') %}
                 <a href="{{ url_for('vehicles.index') }}"><span class="quick-icon blue">▣</span><span><strong>Araç yönetimi</strong><small>Araç ve model kayıtlarını yönet</small></span><b>→</b></a>
+                {% if is_admin or ('satış' in role_lower or 'satis' in role_lower) %}
                 <a href="{{ url_for('sales.index') }}"><span class="quick-icon orange">₺</span><span><strong>Satış işlemleri</strong><small>Yeni sıfır araç satışı oluştur</small></span><b>→</b></a>
+                {% endif %}
+                {% if is_admin or ('servis' in role_lower or 'teknisyen' in role_lower) %}
                 <a href="{{ url_for('service.index') }}"><span class="quick-icon purple">⚙</span><span><strong>Servis yönetimi</strong><small>Servis kayıtlarına git</small></span><b>→</b></a>
+                {% endif %}
                 <a href="{{ url_for('reports.index') }}"><span class="quick-icon green">▥</span><span><strong>Raporlama</strong><small>5 SP raporu ve Excel dışa aktarma</small></span><b>→</b></a>
             </div>
         </div>

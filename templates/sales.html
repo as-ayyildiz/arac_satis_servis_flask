@@ -7,7 +7,7 @@
     <div>
         <p class="eyebrow">SATIŞ OPERASYONU</p>
         <h1>Satış İşlemleri</h1>
-        <p class="text-muted mb-0">Sıfır araç satış faturalarını ve tahsilat ödemelerini yönetin.</p>
+        <p class="text-muted mb-0">Sıfır araç satış faturalarını ve ödeme bilgilerini yönetin.</p>
     </div>
     {% if can_create %}
     <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addSaleModal">+ Yeni Satış Oluştur</button>
@@ -26,8 +26,8 @@
                     <th>Satıcı</th>
                     <th>Satış Tarihi</th>
                     <th>Satış Fiyatı</th>
-                    <th>Ödenen</th>
-                    <th class="text-end">Tahsilat</th>
+                    <th>Ödeme Türü</th>
+                    <th>Durum</th>
                 </tr>
             </thead>
             <tbody>
@@ -39,16 +39,12 @@
                     <td>{{ s.saticiAdSoyad }}</td>
                     <td>{{ s.satisTarihi.strftime('%d.%m.%Y %H:%M') if s.satisTarihi else '-' }}</td>
                     <td><strong>{{ "{:,.2f}".format(s.satisFiyati) }} ₺</strong></td>
+                    <td>{{ s.odemeTuru }}</td>
                     <td>
                         {% if s.toplamOdenen >= s.satisFiyati %}
-                        <span class="state-pill success">{{ "{:,.2f}".format(s.toplamOdenen) }} ₺</span>
+                        <span class="state-pill success">Ödendi</span>
                         {% else %}
-                        <span class="state-pill warning">{{ "{:,.2f}".format(s.toplamOdenen) }} ₺</span>
-                        {% endif %}
-                    </td>
-                    <td class="text-end">
-                        {% if can_create %}
-                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#payModal{{ loop.index }}">+ Ödeme Al</button>
+                        <span class="state-pill warning">Bekliyor</span>
                         {% endif %}
                     </td>
                 </tr>
@@ -59,34 +55,6 @@
         </table>
     </div>
 </div>
-
-{% for s in sales %}
-{% if can_create %}
-<div class="modal fade" id="payModal{{ loop.index }}" tabindex="-1">
-    <div class="modal-dialog modal-sm">
-        <form class="modal-content" method="post" action="{{ url_for('sales.add_payment', fatura_no=s.faturaNo) }}">
-            <div class="modal-header"><h5 class="modal-title">Ödeme Al ({{ s.faturaNo }})</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body">
-                <div class="mb-2">
-                    <label class="form-label small">Tutar (₺)</label>
-                    <input class="form-control form-control-sm" type="number" step="0.01" name="tutar" required>
-                </div>
-                <div>
-                    <label class="form-label small">Ödeme Türü</label>
-                    <select class="form-select form-select-sm" name="odemeTuru">
-                        <option value="Havale/EFT">Havale/EFT</option>
-                        <option value="Nakit">Nakit</option>
-                        <option value="Kredi Kartı">Kredi Kartı</option>
-                        <option value="Taşıt Kredisi">Taşıt Kredisi</option>
-                    </select>
-                </div>
-            </div>
-            <div class="modal-footer"><button class="btn btn-primary btn-sm w-100" type="submit">Ödemeyi Kaydet</button></div>
-        </form>
-    </div>
-</div>
-{% endif %}
-{% endfor %}
 
 {% if can_create %}
 <div class="modal fade" id="addSaleModal" tabindex="-1">
@@ -122,8 +90,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-6"><label class="form-label small">Peşinat / Ödeme (Opsiyonel)</label><input class="form-control form-control-sm" type="number" step="0.01" name="odemeTutari" placeholder="0"></div>
-                <div class="col-6">
+                <div class="col-12">
                     <label class="form-label small">Ödeme Türü</label>
                     <select class="form-select form-select-sm" name="odemeTuru">
                         <option value="Havale/EFT">Havale/EFT</option>
