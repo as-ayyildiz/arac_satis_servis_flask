@@ -76,7 +76,7 @@ END;
 GO
 
 -- TRIGGER 3 (AFTER DELETE): Araç silindikten sonra SilinenArac tablosuna arşivler.
-ALTER TRIGGER trg_Arac_AfterDelete_Arsivle
+CREATE TRIGGER trg_Arac_AfterDelete_Arsivle
 ON Arac
 AFTER DELETE
 AS
@@ -110,7 +110,7 @@ END;
 GO
 
 -- TRIGGER 4 (AFTER DELETE): Müşteri silindikten sonra SilinenMusteri tablosuna arşivler.
-ALTER TRIGGER trg_Musteri_AfterDelete_Arsivle
+CREATE TRIGGER trg_Musteri_AfterDelete_Arsivle
 ON Musteri
 AFTER DELETE
 AS
